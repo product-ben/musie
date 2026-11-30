@@ -1,19 +1,22 @@
 /**
- * Experiment „Fokus-Sheet“ (Ben, 2026-11-26; built as „Vollbild“): the listen step's overview, and the
- * focus sheet opening in the browser's REAL fullscreen — no address bar, no
- * tab bar, only the sheet. Its own Vite build, outside the app's route table,
- * the way Reflexion and Duett are built (Reflexion's vite.config.ts says why).
+ * Experiment „Fokus-Sheet“ (Ben, 2026-11-26; built as „Vollbild“): the listen
+ * step's overview, and the new focus sheet (Figma page 30) with a picture to
+ * play with. Its own Vite build, outside the app's route table, the way
+ * Reflexion and Duett are built (Reflexion's vite.config.ts says why).
  *
- * It renders the app's REAL `SessionListen` and its `Sheet`; `apps/web/src`
- * is not edited. What the experiment adds is one click handler and one effect
- * (`src/fullscreen.ts`, `src/App.tsx`).
+ * It renders the app's REAL `SessionListen` for the overview; `apps/web/src`
+ * is not edited. The focus sheet is the experiment's own (`src/Hoeren.tsx`).
+ *
+ * VERSIONS (rule 10): this source builds the CURRENT version only. Each older
+ * one is a static snapshot of its build in apps/web/public, beside it —
+ * 261127-1218 (fullscreen, one random effect) is the first.
  *
  * THE SHIM RULE is Reflexion's: `src/shims/<path with / as __>.ts` replaces
  * `apps/web/src/<path>` for every importer outside `src/shims/`, and a shim can
  * still `export * from` the real module to keep what it does not override.
  *
  * dev:   pnpm --filter web experiment:focus-sheet:dev  → http://localhost:5184/
- * build: chained into `pnpm --filter web build` → dist/experiments/focus-sheet/261127-1218/index.html
+ * build: chained into `pnpm --filter web build` → dist/experiments/focus-sheet/261130-1149/index.html
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,7 +31,7 @@ const APP_SRC = path.join(APP_ROOT, 'src');
 const SHIMS = path.join(HERE, 'src', 'shims');
 /** The version folder (CLAUDE.md rule 10: /experiments/<name>/<yymmdd-hhmm>/). The effect pages
     live beside it in apps/web/public, at the same path — see src/effect.ts. */
-const STAMP = '261127-1218';
+const STAMP = '261130-1149';
 const OUT = path.join(APP_ROOT, 'dist', 'experiments', 'focus-sheet', STAMP);
 
 function shimTable(): Map<string, string> {

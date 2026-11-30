@@ -10,11 +10,19 @@
  * `?effekt=wasser|morphen|verruehren|marmorieren` (or the ids) forces one and
  * stores it — for trying all four without closing tabs.
  *
+ * SINCE 261130-1149 THE PERSON CAN CHANGE IT (Ben, 2026-11-30: „Allow to
+ * switch between the visual effects“) — the pen on the picture. A choice is
+ * stored the same way, so it holds for the rest of the tab; the random draw is
+ * only where a tab starts.
+ *
  * The four are embedded copies of the „Mit dem Bild spielen“ experiment
  * (/experiments/digital-image-entertainment/261126-1028/), served from
- * `apps/web/public/experiments/focus-sheet/261127-1218/effects/` — beside
- * the built page, in the same version folder.
+ * `apps/web/public/experiments/focus-sheet/<stamp>/effects/` — beside the
+ * built page, in the same version folder.
  */
+
+/** This version's folder; the effect pages sit in it (vite.config.ts STAMP). */
+const STAMP = '261130-1149';
 
 /* `settleMs`: how long after the finger lifts the effect has healed by itself,
    so the reset button can go again — read off each effect's own constants,
@@ -56,10 +64,23 @@ function pick(): Effect {
   return chosen;
 }
 
-/** This tab's effect — decided once, when the page loads. */
+/** The tab's effect as the page loads: forced, stored, or drawn. */
 export const SESSION_EFFECT: Effect = pick();
+
+/** The person chose another: it holds for the rest of the tab. */
+export function rememberEffect(effect: Effect): void {
+  try {
+    window.sessionStorage.setItem(KEY, effect.id);
+  } catch {
+    /* the choice still holds for this page */
+  }
+}
+
+export function effectById(id: string): Effect | null {
+  return find(id);
+}
 
 /** The embedded page for an effect, playing with `imageSrc`. */
 export function effectUrl(effect: Effect, imageSrc: string): string {
-  return `/experiments/focus-sheet/261127-1218/effects/${effect.id}.html?src=${encodeURIComponent(imageSrc)}`;
+  return `/experiments/focus-sheet/${STAMP}/effects/${effect.id}.html?src=${encodeURIComponent(imageSrc)}`;
 }

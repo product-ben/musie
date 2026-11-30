@@ -9,25 +9,35 @@
  *     („consider spacing here“, „consider the exact gap“): 10 px from the top,
  *     22 px from the left, 11 px from the right — so the bar starts 22 px in
  *     and the X's glyph ends 23 px in.
- *   · „ONLY dark palette inside image“ (X and reset): the controls laid on the
- *     picture sit under `data-theme="dark"`, so every token they read is the
- *     dark one. This replaced the X that measured the picture's brightness.
+ *   · „ONLY dark palette inside image“: everything laid on the picture — X,
+ *     pen, reset, and the menu that replaces the picture — sits under
+ *     `data-theme="dark"`, so every token it reads is the dark one.
  *   · The track is „bg with opacity“: rgb(199 204 192 / 0.7).
  *   · „this is sticky to the bottom of the screen“: the action row — and the
  *     instruction under it, when open — sit at the bottom edge.
  *   · „Image mask: if the panel on the bottom is open, the image gets masked“.
- *   · Pause is an icon button now.
+ *   · Pause is an icon button.
  *
  * ── THE PICTURE CAN BE PLAYED WITH ───────────────────────────────────────
- * Over the card lies one of four effects from „Mit dem Bild spielen“, picked
- * per tab (`effect.ts`), in an iframe. The card `<img>` stays underneath and
- * shows until the effect has drawn.
+ * Over the card lies one of four effects from „Mit dem Bild spielen“ in an
+ * iframe. The card `<img>` stays underneath and shows until the effect draws.
+ *
+ * CHOOSING THE EFFECT (Ben, 2026-11-30): „Where we currently see the reset
+ * icon button, we display (always) an edit pen icon button. Clicking it opens
+ * a context menu where the user can choose between the visualisation options.
+ * The reset icon button is displayed above it. The context (label & radio
+ * group) menu replaces the image.“ So the pen is always bottom right; it
+ * toggles a panel that covers the picture with a legend and a radio group;
+ * choosing a row switches the effect and closes the panel. The effect under
+ * the panel keeps running, so closing without a choice returns to exactly
+ * what was played.
  *
  * THE RESET (annotation: „a reset button to reset the image. Only appears
- * when the user has manipulated the image“). The effect page reports each
- * touch and release by `postMessage`; the button shows on the first touch and
- * goes on reset — or by itself once an effect that heals on its own has had
- * time to (`Effect.settleMs`). Marmorieren never heals, so there it stays.
+ * when the user has manipulated the image“) now stands ABOVE the pen. The
+ * effect page reports each touch and release by `postMessage`; the button
+ * shows on the first touch and goes on reset — or by itself once an effect
+ * that heals on its own has had time to (`Effect.settleMs`). Marmorieren
+ * never heals, so there it stays. Hidden while the menu covers the picture.
  *
  * THE MASK IS A MASK. Card and effect sit in a LAYER as tall as the card is
  * with the instruction closed; opening the instruction shortens the box and
@@ -35,19 +45,19 @@
  * what was played.
  */
 import * as React from 'react';
-import { Info, Pause, Play, RotateCcw, X } from 'lucide-react';
-import { Button, IconButton } from '@musie/design-system';
+import { Info, Pause, Pencil, Play, RotateCcw, X } from 'lucide-react';
+import { Button, IconButton, RadioGroupText } from '@musie/design-system';
+import { EFFECTS, effectById, effectUrl } from './effect';
+import type { Effect } from './effect';
 import type { Player } from './player';
 
 export interface HoerenProps {
   imageSrc: string;
   imageAlt: string;
-  /** The embedded effect page over the card, or null for the plain card. */
-  effectSrc: string | null;
-  /** What the effect is, for the iframe's accessible name. */
-  effectName: string;
-  /** How long after the last release the effect has healed by itself; null if never. */
-  effectSettleMs: number | null;
+  /** The effect over the card. */
+  effect: Effect;
+  /** The person chose another in the menu. */
+  onEffectChange: (effect: Effect) => void;
   instruction: string;
   /** 0–1: the share of the minimum time listened. */
   progress: number;
@@ -66,10 +76,15 @@ function isEffectMessage(data: unknown): data is EffectMessage {
     && (data as { source?: unknown }).source === 'focus-sheet-effect';
 }
 
+const MENU_ID = 'musie-hoeren-effects';
+
+const OPTIONS = EFFECTS.map((effect) => ({ value: effect.id, label: effect.name }));
+
 export function Hoeren({
-  imageSrc, imageAlt, effectSrc, effectName, effectSettleMs, instruction, progress, player, onClose,
+  imageSrc, imageAlt, effect, onEffectChange, instruction, progress, player, onClose,
 }: HoerenProps) {
   const [showInstruction, setShowInstruction] = React.useState(false);
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
   /* The layer's height: what the card's box is with the instruction CLOSED.
      Null until measured, and then the layer simply fills the box. */
@@ -81,7 +96,7 @@ export function Hoeren({
   /* COMPUTED FROM THE VIEW, NOT FROM THE BOX: the view's inner height minus
      the gap and the action row. So the instruction opening and closing does
      not move it by even a pixel — a pixel would restart the effect. Again
-     only when the view itself resizes (fullscreen is a resize). */
+     only when the view itself resizes. */
   React.useEffect(() => {
     const root = rootRef.current;
     if (root === null) return undefined;
@@ -99,35 +114,44 @@ export function Hoeren({
   }, []);
 
   /* The effect page's touches: show the reset on a touch, and — for an effect
-     that heals by itself — hide it again once it has had time to. */
+     that heals by itself — hide it again once it has had time to. A new
+     effect starts untouched. */
   React.useEffect(() => {
+    setTouched(false);
     let settle: number | undefined;
     function onMessage(event: MessageEvent) {
       if (event.source !== frameRef.current?.contentWindow || !isEffectMessage(event.data)) return;
       window.clearTimeout(settle);
       if (event.data.type === 'touch') setTouched(true);
-      else if (effectSettleMs !== null) settle = window.setTimeout(() => setTouched(false), effectSettleMs);
+      else if (effect.settleMs !== null) settle = window.setTimeout(() => setTouched(false), effect.settleMs);
     }
     window.addEventListener('message', onMessage);
     return () => {
       window.removeEventListener('message', onMessage);
       window.clearTimeout(settle);
     };
-  }, [effectSettleMs]);
+  }, [effect]);
 
   const reset = React.useCallback(() => {
     frameRef.current?.contentWindow?.postMessage({ source: 'focus-sheet', type: 'reset' }, window.location.origin);
     setTouched(false);
   }, []);
 
-  /* Escape closes, as the old sheet's did. */
+  const choose = React.useCallback((id: string) => {
+    const next = effectById(id);
+    if (next !== null && next.id !== effect.id) onEffectChange(next);
+  }, [effect.id, onEffectChange]);
+
+  /* Escape closes the menu first, then the view, as the old sheet's did. */
   React.useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Escape') return;
+      if (menuOpen) setMenuOpen(false);
+      else onClose();
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [menuOpen, onClose]);
 
   /* The page behind does not scroll under a thumb while this is open. */
   React.useEffect(() => {
@@ -152,15 +176,29 @@ export function Hoeren({
           style={layerHeight === null ? undefined : { blockSize: `${layerHeight}px` }}
         >
           <img src={imageSrc} alt={imageAlt} />
-          {effectSrc !== null && (
-            <iframe
-              ref={frameRef}
-              className="musie-hoeren__effect"
-              src={effectSrc}
-              title={`Mit dem Bild spielen: ${effectName}`}
-            />
-          )}
+          <iframe
+            /* A new effect is a new page: keyed, so it starts from the card. */
+            key={effect.id}
+            ref={frameRef}
+            className="musie-hoeren__effect"
+            src={effectUrl(effect, imageSrc)}
+            title={`Mit dem Bild spielen: ${effect.name}`}
+          />
         </div>
+        {/* „The context (label & radio group) menu replaces the image.“ */}
+        {menuOpen && (
+          <div id={MENU_ID} className="musie-hoeren__menu" data-theme="dark">
+            <RadioGroupText
+              name="effekt"
+              legend="Wie möchtest du mit dem Bild spielen?"
+              options={OPTIONS}
+              value={effect.id}
+              onValueChange={choose}
+              onOptionActivate={() => setMenuOpen(false)}
+              emptyLabel="Keine Möglichkeiten"
+            />
+          </div>
+        )}
         <div className="musie-hoeren__head">
           <div
             className="musie-hoeren__progress"
@@ -177,11 +215,20 @@ export function Hoeren({
             <IconButton glyph={X} label="Hören beenden" tooltip={false} onClick={onClose} />
           </div>
         </div>
-        {touched && (
-          <div className="musie-hoeren__reset musie-hoeren__on-image" data-theme="dark">
+        {/* Bottom right: the reset above the pen; the pen always there. */}
+        <div className="musie-hoeren__corner musie-hoeren__on-image" data-theme="dark">
+          {touched && !menuOpen && (
             <IconButton glyph={RotateCcw} label="Bild zurücksetzen" tooltip={false} onClick={reset} />
-          </div>
-        )}
+          )}
+          <IconButton
+            glyph={Pencil}
+            label="Mit dem Bild spielen: auswählen"
+            tooltip={false}
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? MENU_ID : undefined}
+            onClick={() => setMenuOpen((open) => !open)}
+          />
+        </div>
       </div>
       <div className="musie-hoeren__foot">
         <div ref={actionsRef} className="musie-hoeren__actions">

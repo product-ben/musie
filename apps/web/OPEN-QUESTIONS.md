@@ -13392,3 +13392,38 @@ Every path above that says `vollbild` means this:
 - Verified on the built `dist/`, served without `Range`: the page at the new
   path, `noindex`, fullscreen on the press, the effect drawing, a touch, the
   reset, close; no 4xx, no console error.
+
+### Follow-up, 2026-11-30 — focus-sheet 261130-1149: no fullscreen, a pen to choose the effect
+
+Ben: „Get rid of the full screen mode; allow to switch between the visual
+effects: where we currently see the reset icon button, we display (always)
+an edit pen icon button. Clicking it opens a context menu where the user can
+choose between the visualisation options. The reset icon button is displayed
+above it. The context (label & radio group) menu replaces the image.“
+
+- **A new version beside the first**, because #108 was live: source builds
+  `/experiments/focus-sheet/261130-1149/`; `261127-1218` stays reachable as a
+  static snapshot of its build (`index.html`, `assets/`, `fonts/` committed
+  under `apps/web/public/experiments/focus-sheet/261127-1218/`, ~1 MB),
+  walked after the change: fullscreen on the press, its effect, no 4xx.
+- **No fullscreen.** The press still stops the step's own Sheet, starts the
+  piece and pushes `?hoeren`; `fullscreen.ts` is gone. The status line that
+  reported the browser's fullscreen went with it (it now only says the run
+  has ended).
+- **The pen** (`Pencil`, dark palette) always stands bottom right, 10 / 11 px
+  in; **the reset** stands above it, `--sp-2` apart (a guess), once the
+  picture was touched, and hides while the menu is open.
+- **The menu replaces the picture**: a panel over the card in the dark
+  palette — everything inside the image is (page 30's annotation) — with the
+  design system's `RadioGroupText`, legend „Wie möchtest du mit dem Bild
+  spielen?“ (my wording), four rows. Anchored at the bottom, next to the pen.
+  A row chooses and closes; the pen or Escape closes without a choice, and
+  the effect under the panel has kept running.
+- **A choice holds for the tab** (`sessionStorage`, as the random draw did);
+  the draw is only where a tab starts. Both versions share the key, so a
+  choice in one tab also sets the other version's effect in that tab.
+- Verified in Chromium at 393 × 852 (dev, and the built `dist/` without
+  `Range`): no fullscreen; pen position; menu legend and rows; choosing
+  switches the iframe and is stored; reset above the pen after a touch,
+  hidden with the menu open; Escape closes the menu first; a reload keeps the
+  choice; no 4xx, no console error. Not on a phone.

@@ -22,9 +22,9 @@
 }
 
 /* ═══ THE NEW LISTENING VIEW (Hoeren.tsx) — Figma page 30, 2026-11-27 ═══════
-   Quick and dirty. Full screen, fixed: under the browser's fullscreen it is
-   the whole screen; where there is none (iPhone) it is what the browser
-   shows. The safe-area insets keep the bottom row off the home indicator. */
+   Quick and dirty. Fixed over the page: it is whatever the browser shows
+   (no fullscreen since 261130-1149). The safe-area insets keep the bottom row
+   off the home indicator. */
 .musie-hoeren {
   position: fixed;
   inset: 0;
@@ -125,13 +125,38 @@
   background: transparent;
 }
 
-/* Bottom right of the card, 10 / 11 in, as drawn — and it moves up with the
-   card's edge when the instruction opens. Only there once the picture was
-   touched. */
-.musie-hoeren__reset {
+/* Bottom right of the card, 10 / 11 in, where Figma drew the reset — and it
+   moves up with the card's edge when the instruction opens. Since 261130-1149
+   the pen stands there always, and the reset (once the picture was touched)
+   above it. The gap is a GUESS: --sp-2, as between two icon buttons
+   elsewhere in a column. */
+.musie-hoeren__corner {
   position: absolute;
   inset-block-end: 10px;
   inset-inline-end: 11px;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* „The context (label & radio group) menu replaces the image“ — a panel over
+   the picture, in the dark palette like everything else inside the image
+   (data-theme="dark" in Hoeren.tsx). The effect keeps running under it.
+   Anchored at the bottom, next to the pen that opened it, with room kept
+   for the pen below and the bar and X above. */
+.musie-hoeren__menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding:
+    calc(10px + var(--target-primary) + var(--sp-4))
+    22px
+    calc(10px + var(--target-primary) + var(--sp-4));
+  overflow-y: auto;
+  background-color: var(--surface);
+  color: var(--on-surface);
 }
 
 /* At the bottom edge, always: the column's last child. */

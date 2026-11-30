@@ -1,20 +1,27 @@
 /**
- * The page: the listen step's overview inside the session's own panel, and —
- * since 2026-11-27 — the NEW listening view (`Hoeren.tsx`, Figma page 30)
- * opening in FULLSCREEN when the transport is pressed. The immersive Sheet is
- * gone from this experiment (Ben: „get rid of the immersive sheet again“).
+ * The page: the listen step's overview inside the session's own panel, and
+ * the NEW listening view (`Hoeren.tsx`, Figma page 30) opening when the
+ * transport is pressed. The immersive Sheet is gone from this experiment
+ * (Ben, 2026-11-27: „get rid of the immersive sheet again“).
+ *
+ * NO FULLSCREEN SINCE 261130-1149 (Ben, 2026-11-30: „Get rid of the full
+ * screen mode“). Version 261127-1218 asked the browser for fullscreen on the
+ * press; it stays reachable as a snapshot beside this one.
  *
  * ── WHAT IS THE APP'S, AND WHAT IS THIS PAGE'S ────────────────────────────
  * `SessionListen` is the real step and still draws the overview. Its own
  * press is never reached: a capturing click handler on the wrapper takes the
  * tap on the stage's transport FIRST, stops it there, and inside that same
- * tap asks for fullscreen, starts this page's own player (iOS grants playback
- * to the gesture) and pushes `?hoeren`. So the step never navigates to
- * `?focus`, and its Sheet never opens.
+ * tap starts this page's own player (iOS grants playback to the gesture) and
+ * pushes `?hoeren`. So the step never navigates to `?focus`, and its Sheet
+ * never opens.
  *
  * OUT WITH THE VIEW. Its X, Escape and the browser's Back all take `?hoeren`
- * off the address; the falling edge pauses and leaves fullscreen. Leaving
- * fullscreen alone (Android's first Back) does not close the view.
+ * off the address; the falling edge pauses.
+ *
+ * THE EFFECT is this page's state: the tab's draw to begin with
+ * (`SESSION_EFFECT`), then whatever the person picks with the pen, which is
+ * stored for the rest of the tab.
  *
  * THE GATE. The view counts the minimum on its own player; reaching it sets
  * the step's `listened`, so the overview's „Beginne zu reflektieren“ opens.
@@ -37,12 +44,10 @@ import type { SessionQuestion } from '../../../src/lib/useQuestion';
 import { STEP_ICON } from '../../../src/lib/stepIcons';
 import { stepMessageKey } from '../../../src/routeHandle';
 import { AUDIO, AUDIO_SRC, CARD, EXERCISE, LENGTH_SECONDS, SESSION_ID } from './fixture';
-import {
-  enterFullscreen, exitFullscreen, fullscreenAvailable, isFullscreen, isStandalone, onFullscreenChange,
-} from './fullscreen';
 import { Hoeren } from './Hoeren';
 import { usePlayer } from './player';
-import { SESSION_EFFECT, effectUrl } from './effect';
+import { SESSION_EFFECT, rememberEffect } from './effect';
+import type { Effect } from './effect';
 
 /** The view's token in the address — not `?focus`, which would open the step's own Sheet. */
 const HOEREN = 'hoeren';
@@ -85,30 +90,16 @@ function useFixtureQuestion(): SessionQuestion {
   };
 }
 
-function useFullscreenNow(): boolean {
-  const [now, setNow] = React.useState(isFullscreen);
-  React.useEffect(() => onFullscreenChange(() => setNow(isFullscreen())), []);
-  return now;
-}
-
-/** One line in the header band: what this browser can do, so a phone says it itself. */
-function Status({ ended, fullscreen }: { ended: boolean; fullscreen: boolean }) {
-  let text: string;
-  if (ended) {
-    text = 'Ende des Experiments. In der App ginge es jetzt weiter zum Reflektieren.';
-  } else if (fullscreen) {
-    text = 'Vollbild ist an.';
-  } else if (isStandalone()) {
-    text = 'Vom Home-Bildschirm geöffnet: Hier gibt es keine Browserleisten, die verschwinden könnten.';
-  } else if (fullscreenAvailable()) {
-    text = 'Dieser Browser kann Vollbild. Der Play-Knopf öffnet die Karte ohne Adress- und Tab-Leiste.';
-  } else {
-    text = 'Dieser Browser kann kein Vollbild für Webseiten – Safari auf dem iPhone kann das nur für Videos. '
-      + 'Die Karte öffnet deshalb mit den Leisten des Browsers.';
-  }
-  /* Which of the four this tab drew — so a tester knows what they are trying. */
-  text += ` Effekt in diesem Tab: ${SESSION_EFFECT.name}.`;
-  return <p className="musie-focus-sheet-status" role="status">{text}</p>;
+/** One line in the header band, only once the run has ended — the fullscreen
+    report it used to carry went with the fullscreen, and the effect is named
+    in the pen's menu now. */
+function Status({ ended }: { ended: boolean }) {
+  if (!ended) return null;
+  return (
+    <p className="musie-focus-sheet-status" role="status">
+      Ende des Experiments. In der App ginge es jetzt weiter zum Reflektieren.
+    </p>
+  );
 }
 
 function ListenPage() {
@@ -120,37 +111,35 @@ function ListenPage() {
   const [listened, setListened] = React.useState(false);
   const [ended, setEnded] = React.useState(false);
   const question = useFixtureQuestion();
-  const fullscreen = useFullscreenNow();
   const player = usePlayer(AUDIO_SRC);
+  const [effect, setEffect] = React.useState<Effect>(SESSION_EFFECT);
+  const changeEffect = React.useCallback((next: Effect) => {
+    setEffect(next);
+    rememberEffect(next);
+  }, []);
 
   /* The gate, on this page's own clock. Latched upward, like the step's. */
   React.useEffect(() => {
     if (!listened && player.position >= GATE_SECONDS) setListened(true);
   }, [listened, player.position]);
 
-  /* OUT WITH THE VIEW — on the falling edge only, so a page loaded straight
-     on `?overview` does not ask to leave a fullscreen it never entered. */
+  /* OUT WITH THE VIEW — on the falling edge only. */
   const { pause } = player;
   const wasOpen = React.useRef(open);
   React.useEffect(() => {
-    if (wasOpen.current && !open) {
-      pause();
-      exitFullscreen();
-    }
+    if (wasOpen.current && !open) pause();
     wasOpen.current = open;
   }, [open, pause]);
 
   /* IN WITH THE PRESS. Capture phase, so this runs before the transport's own
      onClick — and it STOPS the tap there, so the step never opens its Sheet.
-     All three requests happen synchronously inside the tap, which is what the
-     browser checks for fullscreen and iOS checks for playback. */
+     Playback starts synchronously inside the tap, which is what iOS checks. */
   function onClickCapture(event: React.MouseEvent<HTMLDivElement>) {
     if (open) return;
     if (!(event.target instanceof Element)) return;
     if (event.target.closest(TRANSPORT) === null) return;
     event.stopPropagation();
     event.preventDefault();
-    enterFullscreen();
     player.play();
     navigate({ search: `?${HOEREN}` });
   }
@@ -170,9 +159,8 @@ function ListenPage() {
         <Hoeren
           imageSrc={CARD.imageUrl ?? ''}
           imageAlt={CARD.imageAlt ?? ''}
-          effectSrc={CARD.imageUrl === null ? null : effectUrl(SESSION_EFFECT, CARD.imageUrl)}
-          effectName={SESSION_EFFECT.name}
-          effectSettleMs={SESSION_EFFECT.settleMs}
+          effect={effect}
+          onEffectChange={changeEffect}
           instruction={question.text?.listen ?? EXERCISE.name}
           progress={player.position / GATE_SECONDS}
           player={player}
@@ -180,7 +168,7 @@ function ListenPage() {
         />,
         document.body,
       )}
-      <Status ended={ended} fullscreen={fullscreen} />
+      <Status ended={ended} />
       <WizardPanel
         headingLevel={1}
         headlineStep="heading-sm"
@@ -223,8 +211,8 @@ function ListenPage() {
    router reads the location. The step writes `?overview` itself only on a
    path ending in /listen, and this page's path is the experiment's folder.
    Replace, so Back still leaves the page. A link straight to `?hoeren` is left
-   alone and opens the view — without fullscreen or sound, because nobody
-   tapped; its own play button starts the piece. */
+   alone and opens the view — without sound, because nobody tapped; its own
+   play button starts the piece. */
 if (typeof window !== 'undefined') {
   const params = new URLSearchParams(window.location.search);
   if (!params.has(HOEREN) && !params.has('focus') && !params.has('overview')) {
