@@ -13469,3 +13469,22 @@ in 16:9, dann wechseln wir auf 9:16“.
   height, it is two numbers swapped in `Hoeren.tsx`.
 - Verified in Chromium; `pnpm check` and the full build green. Not on a
   phone.
+
+### Follow-up, 2026-11-30 — the card's shape follows the window, not a breakpoint
+
+Ben: „When the viewport is higher than wide, display the 9:16 version, and
+when it's wider than high, display 16:9.“ This replaces the 1280 px reading
+of the entry above, which gave a phone held sideways a 169 px sliver.
+
+- **Rule:** `(orientation: landscape)` → 16:9 as large as fits; otherwise
+  (taller, or square — CSS's own definition) the card fills the height and is
+  at most 9:16 wide. Measured on the window, not on the room left for the
+  card; the two differ only for near-square windows.
+- **Ben accepted both consequences:** a tablet held sideways gets the
+  landscape card (992×558 at 1024×768), and a near-square desktop window
+  jumps between the two when dragged across square (1000×1000 → 511×908,
+  1001×1000 → 969×545).
+- Measured: phone 393×852 → 361×760 (unchanged), 852×393 → 535×301, a live
+  rotation there and back; tablet portrait 524×932; desktop 1440×900 →
+  1408×792; a tall 900×1200 window → 623×1108. The foot takes the card's
+  width throughout.

@@ -14,15 +14,22 @@
  *   · The action row — and the instruction under it, when open — sit at the
  *     bottom edge; opening the instruction masks the picture.
  *
- * ── THE CARD'S SHAPE (Ben, 2026-11-30) ───────────────────────────────────
- * „Das Bild bleibt bis zu Tablet Landscape in 16:9, dann wechseln wir auf
- * 9:16.“ Read as height : width, because the phone's card — portrait — is
- * what „bleibt“ keeps: below 1280 px (the design system's --bp-xl, „desktop“;
- * --bp-lg 1024 is „tablet landscape / small laptop“) the card fills the
- * height and is at most 9 wide for 16 tall, centred — a phone keeps its
- * full-height card, a tablet gets a portrait card. From 1280 px it is 16 wide
- * for 9 tall, as large as fits. The action row and instruction take the
- * card's width.
+ * ── THE CARD'S SHAPE FOLLOWS THE WINDOW (Ben, 2026-11-30) ────────────────
+ * „When the viewport is higher than wide, display the 9:16 version, and when
+ * it is wider than high, display 16:9.“ This replaced a 1280 px breakpoint
+ * the same day, which gave a phone held sideways a 169 px sliver. Ben
+ * accepted both consequences: a tablet held sideways gets the landscape
+ * card, and a near-square desktop window jumps between the two when dragged
+ * across square.
+ *
+ *   · Taller than wide (and square — CSS's own `orientation: portrait`): the
+ *     card fills the height and is at most 9 wide for 16 tall, centred. A
+ *     phone's card is narrower than 9:16 and keeps filling the height.
+ *   · Wider than tall: 16 wide for 9 tall, as large as fits.
+ *
+ * Measured on the WINDOW, not on the room left for the card — the simpler of
+ * the two, and they differ only for near-square windows. The action row and
+ * instruction take the card's width.
  *
  * ── THE PROGRESS BAR IS DRAWN EVERY FRAME (2026-11-30) ───────────────────
  * Ben: „sollte durchgängig Fortschritt zeigen, aktuell sieht es laggy aus“.
@@ -83,8 +90,8 @@ function isEffectMessage(data: unknown): data is EffectMessage {
 const MENU_ID = 'musie-hoeren-effects';
 const OPTIONS = EFFECTS.map((effect) => ({ value: effect.id, label: effect.name }));
 
-/** From here the card turns landscape (--bp-xl). */
-const WIDE = '(min-width: 1280px)';
+/** A window wider than tall gets the 16:9 card. */
+const WIDE = '(orientation: landscape)';
 
 interface CardSize {
   width: number;

@@ -51,7 +51,7 @@
 }
 
 /* The card: --musie-card-w × --musie-card-h, set by Hoeren.tsx from the room
-   and the breakpoint (portrait below 1280 px, 16:9 above). Never taller than
+   and the window's orientation (portrait: at most 9:16; landscape: 16:9). Never taller than
    the room — so the open instruction, which takes room, masks it. 32 px
    corners as drawn: no token holds 32 (xl 24, 2xl 40). */
 .musie-hoeren__media {
