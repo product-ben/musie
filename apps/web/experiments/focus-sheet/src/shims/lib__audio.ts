@@ -13,7 +13,8 @@
  * a slow download is a button that waits, not a countdown over silence.
  * A download that fails falls back to the plain URL.
  */
-import { AUDIO_SRC } from '../fixture';
+import { AUDIO_SRC, BODY_SCAN_SRC } from '../fixture';
+import { VARIANT } from '../variant';
 
 /* The rest of the real module, so an import of something not overridden here
    still resolves — and, if it reaches the bucket, hits the Supabase shim. */
@@ -40,7 +41,11 @@ function hold(url: string): Promise<string> {
   return pending;
 }
 
-if (typeof window !== 'undefined') void hold(AUDIO_SRC);
+/* The variant's piece, from the first frame. The harp plays no file: its
+   samples come through the instrument engine. */
+const PREFETCH: Record<typeof VARIANT, string | null> = { bild: AUDIO_SRC, text: BODY_SCAN_SRC, harfe: null };
+const FIRST = PREFETCH[VARIANT];
+if (typeof window !== 'undefined' && FIRST !== null) void hold(FIRST);
 
 function staticUrl(src: string | null): string | null {
   if (src === null || src.trim() === '') return null;

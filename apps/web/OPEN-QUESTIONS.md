@@ -13503,3 +13503,51 @@ sideways, the question and „Bereit zum Reflektieren?“ in one row.
   desktop and tablet, and at 852 px the row would squeeze the question.
   Measured: one row at 1024×768 and 1440×900; stacked at 393×852, 852×393
   and 768×1024.
+
+### Follow-up, 2026-11-30 — a harp variant, a text variant, and the instruction slides
+
+Ben: a variant for the harp („Timer läuft auch oben, X ist auch oben, aber
+das Instrument ist wie heute auf full width dahinter, Buttons sind unten“)
+and one with text only; then, while that was being built, an animation for
+opening and closing the instruction, „bei dem das hoch bzw. runter fährt“.
+Asked first, answered by Ben: Bodyscan with its instruction large; the harp
+starts on its overview; its „Was sollte ich machen?“ opens the how-to;
+each variant at its own path.
+
+- **Paths** in the same version: `…/261130-1149/` (bild), `…/harfe/`,
+  `…/text/`. One built page, copied into the two folders at build time; the
+  page reads its variant from the path (`variant.ts`).
+- **`Hoeren.tsx` holds three surfaces now**: the picture card (unchanged), a
+  text card, and a stage. The transport, the bar's progress and the
+  instruction come from the page, so the sheet no longer knows a player.
+- **Text (Bodyscan):** the real listen step for a listening exercise; the
+  sheet's card holds the instruction — heading in heading-lg, body in body-lg
+  — in the dark palette, like everything inside the card. No pen, no
+  effect. With nothing to open, the instruction toggle is gone and the
+  secondary „Bereit zum Reflektieren?“ stands in the row while the minimum
+  runs (primary once met) — my adaptation of 375:9175, where it lived inside
+  the open instruction. The minimum is the whole recording, 3:03; the stems
+  are Reflexion's files.
+- **Harp:** the overview draws what the app's play step is — the how-to and
+  the wizard row („Zur Harfe“, `exercise_i18n.play_cta`); this is not the
+  real `SessionPlay`, whose sheet is the thing replaced. „Zur Harfe“
+  unlocks audio in its click, as the app does; the sheet runs the real
+  `InstrumentStage` full width behind, Musie answering, the demo note once.
+  The bar is the instrument clock's share of 2:00 (it starts with the first
+  own note); Pause toggles that clock („Timer starten / anhalten /
+  fortsetzen / neu starten“); 0:00 is the minimum met, latched. Over the
+  strings the X keeps the page's palette and the bar's fill is the primary
+  green — the dark palette and the near-white fill would vanish on the
+  harp's light ground; my choice, not Figma's. The open how-to sits on a
+  surface panel so it does not read across the strings. Reflect on the
+  overview as for listening: secondary once the sheet was open, primary once
+  0:00.
+- **The instruction slides**: grid rows 0fr → 1fr, --motion-duration-slow
+  (340 ms), --motion-ease-standard; it stays in the DOM, `inert` when shut.
+  Its room comes from the card, so the card's edge travels with it.
+  Measured every ~50 ms: 0/760 → 14/746 → 81/679 → … → 150/610 open, and
+  back. The design system's motion tokens drop to 1 ms under
+  prefers-reduced-motion.
+- Verified in Chromium at 393 × 852 on the dev server and on the built pages
+  (all three paths, no 4xx, no console error); `pnpm check` and the full
+  build green. Not on a phone — and the harp is where a phone matters most.

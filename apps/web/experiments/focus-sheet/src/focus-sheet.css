@@ -172,11 +172,12 @@
 }
 
 /* At the bottom edge, always: the column's last child — and as wide as the
-   card, so on a tablet's portrait card the row stands under the card. */
+   card, so on a tablet's portrait card the row stands under the card. No gap
+   of its own: the instruction brings its --sp-4 as padding, so closed it is
+   0 px tall and takes nothing from the card. */
 .musie-hoeren__foot {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
   inline-size: var(--musie-card-w, 100%);
   max-inline-size: 100%;
   margin-inline: auto;
@@ -200,19 +201,38 @@
 /* Flush with the card's edges, as drawn: the min rung's baked-in margin
    would push the buttons --sp-2 in. */
 .musie-hoeren__actions > .musy-btn,
-.musie-hoeren__instruction > .musy-btn {
+.musie-hoeren__instruction-body > .musy-btn {
   margin: 0;
 }
 
-/* --sp-4 below and beside, as drawn (the view's own padding comes on top);
-   the secondary „Bereit zum Reflektieren?“ under the text, the card inset
-   (24) apart, as on 375:9124. */
+/* THE INSTRUCTION SLIDES (Ben, 2026-11-30). Grid rows 0fr → 1fr animate its
+   height to its content and back without measuring it; the card above gives
+   up the same room as it goes, so its bottom edge travels with it. The
+   design system's motion tokens are 1 ms under prefers-reduced-motion. */
 .musie-hoeren__instruction {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-duration-slow) var(--motion-ease-standard);
+}
+
+.musie-hoeren__instruction[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.musie-hoeren__instruction-clip {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+/* --sp-4 above (the gap to the row), beside and below, as drawn (the view's
+   own padding comes on top); the secondary „Bereit zum Reflektieren?“ under
+   the text, the card inset (24) apart, as on 375:9124. */
+.musie-hoeren__instruction-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-inset-card);
-  padding: 0 var(--sp-4) var(--sp-4);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4);
 }
 
 /* Desktop and tablet held sideways (Ben, 2026-11-30): the question and
@@ -220,22 +240,22 @@
    (--bp-lg, „tablet landscape“), so a phone held sideways — landscape too,
    but too narrow for both — keeps them stacked. */
 @media (orientation: landscape) and (min-width: 1024px) {
-  .musie-hoeren__instruction {
+  .musie-hoeren__instruction-body {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
   }
 
-  .musie-hoeren__instruction > p {
+  .musie-hoeren__instruction-body > p {
     flex: 1 1 auto;
   }
 
-  .musie-hoeren__instruction > .musy-btn {
+  .musie-hoeren__instruction-body > .musy-btn {
     flex: none;
   }
 }
 
-.musie-hoeren__instruction > p {
+.musie-hoeren__instruction-body > p {
   margin: 0;
   font-family: var(--type-heading-md-family);
   font-size: var(--type-heading-md-size);
@@ -243,4 +263,94 @@
   line-height: var(--type-heading-md-line);
   letter-spacing: var(--type-heading-md-tracking);
   text-wrap: pretty;
+}
+
+/* ═══ TEXT CARD (variant „text“, Bodyscan) ═══════════════════════════════
+   The card without a picture: the instruction in large type, in the dark
+   palette like everything inside the card, so bar and X read as on the
+   picture. Clear of the head at the top; centred in what is left; 22 px in
+   from the sides, level with where the bar starts. */
+.musie-hoeren__text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-4);
+  padding: calc(10px + var(--target-primary) + var(--sp-4)) 22px calc(22px + var(--sp-4));
+  overflow-y: auto;
+  background-color: var(--surface);
+  color: var(--on-surface);
+}
+
+.musie-hoeren__text > h2 {
+  margin: 0;
+  font-family: var(--type-heading-lg-family);
+  font-size: var(--type-heading-lg-size);
+  font-weight: var(--type-heading-lg-weight);
+  line-height: var(--type-heading-lg-line);
+  letter-spacing: var(--type-heading-lg-tracking);
+  text-wrap: balance;
+}
+
+.musie-hoeren__text > p {
+  margin: 0;
+  font-family: var(--type-body-lg-family);
+  font-size: var(--type-body-lg-size);
+  font-weight: var(--type-body-lg-weight);
+  line-height: var(--type-body-lg-line);
+  letter-spacing: var(--type-body-lg-tracking);
+  color: var(--on-surface-muted);
+  text-wrap: pretty;
+}
+
+/* ═══ STAGE (variant „harfe“) ════════════════════════════════════════════
+   „Instrument ist wie heute auf full width dahinter, Buttons sind unten“:
+   the instrument fills the whole view behind; the card's frame stays only
+   as the place the bar and X are measured from, transparent and letting
+   every touch through to the strings. The foot spans the width and lets
+   touches through too, except on its controls. */
+.musie-hoeren__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.musie-hoeren[data-surface='stage'] .musie-hoeren__stage,
+.musie-hoeren[data-surface='stage'] .musie-hoeren__foot {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.musie-hoeren[data-surface='stage'] .musie-hoeren__media {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  border-radius: 0;
+}
+
+.musie-hoeren[data-surface='stage'] .musie-hoeren__foot {
+  inline-size: 100%;
+}
+
+.musie-hoeren[data-surface='stage'] .musy-btn,
+.musie-hoeren[data-surface='stage'] .musy-icon-btn,
+.musie-hoeren[data-surface='stage'] .musie-hoeren__instruction-body {
+  pointer-events: auto;
+}
+
+/* Over the strings the bar needs a fill that is not the background: the
+   page's primary green on the same translucent track. The X is the page's
+   own palette there (Hoeren.tsx). A choice of this experiment, not Figma's. */
+.musie-hoeren[data-surface='stage'] .musie-hoeren__fill {
+  background-color: var(--interactive-primary);
+}
+
+/* The open instruction over the strings sits on the page's surface, so the
+   text does not read across them. */
+.musie-hoeren[data-surface='stage'] .musie-hoeren__instruction-body {
+  margin-block-start: var(--sp-2);
+  border-radius: var(--radius-panel);
+  background-color: var(--surface);
 }

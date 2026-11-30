@@ -103,6 +103,26 @@ function reflectEarly(): Plugin {
   };
 }
 
+/** The variants' own folders — the same list as SUBPAGES in src/variant.ts.
+    One built page, copied into each; the page reads its variant from the path. */
+const SUBPAGES = ['harfe', 'text'];
+
+function subpages(): Plugin {
+  return {
+    name: 'focus-sheet-subpages',
+    apply: 'build',
+    closeBundle() {
+      const built = path.join(OUT, 'index.html');
+      if (!fs.existsSync(built)) return;
+      const html = fs.readFileSync(built, 'utf8');
+      for (const page of SUBPAGES) {
+        fs.mkdirSync(path.join(OUT, page), { recursive: true });
+        fs.writeFileSync(path.join(OUT, page, 'index.html'), html);
+      }
+    },
+  };
+}
+
 export default defineConfig(({ command }) =>
   mergeConfig(appConfig, {
     root: HERE,
@@ -111,7 +131,7 @@ export default defineConfig(({ command }) =>
        resolve exactly as on musie.org; the build lives under its own folder. */
     base: command === 'build' ? `/experiments/focus-sheet/${STAMP}/` : '/',
     publicDir: command === 'build' ? false : path.join(APP_ROOT, 'public'),
-    plugins: [shims(), reflectEarly()],
+    plugins: [shims(), reflectEarly(), subpages()],
     server: { port: 5184, strictPort: true },
     preview: { port: 5185 },
     build: {

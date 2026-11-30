@@ -46,6 +46,63 @@ export const CARD: Card = {
   imageAlt: 'Feine blaue Linien fächern über die Fläche, am rechten Rand steigt eine große dunkle Scheibe in warmes Licht.',
 };
 
+/* ── TEXT VARIANT: Bodyscan (Ben, 2026-11-30: „Bodyscan, Anweisung groß“) ──
+   A listening exercise without a card. The German row and its cut as the
+   local stack returned them for Reflexion; the two stems are Reflexion's
+   files, like Aura. Its minimum is the whole recording, 3:03. */
+
+export const BODY_SCAN_SRC = '/experiments/reflexion/media/body-scan-de.mp3';
+
+export const BODY_SCAN_AUDIO: ListenAudio = {
+  kind: 'cut',
+  cutId: 'cut-body-scan-soundwalk-de-any-any',
+  trackId: null,
+  mixedSrc: BODY_SCAN_SRC,
+  voiceSrc: '/experiments/reflexion/media/body-scan-de-voice.mp3',
+  durationSeconds: 183,
+  introUntilSeconds: null,
+};
+
+export const BODY_SCAN: Exercise = {
+  id: 'body-scan-soundwalk',
+  kind: 'listening_only',
+  timeframeMin: 4,
+  timeframeMax: 7,
+  cardsDealt: null,
+  needsSound: true,
+  asksPosture: true,
+  imageUrl: '/assets/web/exercises/body-scan-soundwalk.webp',
+  implemented: true,
+  sort: 5,
+  listenGateSeconds: 183,
+  name: 'Bodyscan',
+  description: 'Lass dich von Musie durch deinen Körper leiten.',
+  needs: null,
+  introMd: '## Lass uns mit dem Bodyscan beginnen',
+  scanMd: '',
+  listenMd: '## Lass dich von Musie durch deinen Körper leiten\n\nSchließe deine Augen und atme ruhig. Wenn deine Aufmerksamkeit abwandert, bring sie zurück. Das gehört dazu und passiert.',
+  reflectMd: '## Spüre und reflektiere',
+  reflectPlaceholder: 'An welcher Stelle hast du am meisten gespürt? Hat sich etwas verändert, während du zugehört hast?',
+  imageAlt: 'Eine Figur liegt ausgestreckt mit Kopfhörern auf einem Kissen, eine leuchtende Welle zieht von den Füßen bis zum Kopf über den Körper',
+  goalIds: ['relax'],
+  goalSort: {},
+  instrument: null,
+};
+
+/* ── HARP VARIANT: the harp's own words, as the local stack returned them
+   (exercise „Harfe“, instrument „harp“). Its timer is the app's starting
+   length for an instrument exercise, 2:00. Musie answers („Duett mit
+   Musie“, the harp's default mode). */
+export const HARP = {
+  name: 'Harfe',
+  playMd: '## Spiel auf der Harfe, wenn du bereit bist',
+  playTouchMd: 'Zupfe an mehreren Saiten gleichzeitig, indem du mit beiden Daumen spielst. Tippen ist leiser als Zupfen.',
+  playPointerMd: 'Streiche über mehrere Saiten, um Töne gleichzeitig zu spielen. Klickst du eine Saite an, ist der Ton leiser. Zupfst du sie, ist er lauter.',
+  focusHeadline: 'Atme ruhig weiter. Spiele die Harfe so, wie es sich gut anfühlt.',
+  playCta: 'Zur Harfe',
+  lengthSeconds: 120,
+} as const;
+
 export const EXERCISE: Exercise = {
   id: 'free-rein',
   kind: 'card_based',
