@@ -13551,3 +13551,31 @@ each variant at its own path.
 - Verified in Chromium at 393 × 852 on the dev server and on the built pages
   (all three paths, no 4xx, no console error); `pnpm check` and the full
   build green. Not on a phone — and the harp is where a phone matters most.
+
+### Follow-up, 2026-11-30 — no surfaces behind the words; a subtler bar; the time left in a pill
+
+Ben: the harp's how-to has no background, the text lies over the
+instrument; the text variant has no dark box, the text shown as it is; in
+both, a subtler bar that still meets WCAG AA; and tapping or hovering the
+bar shows the remaining time in a pill below, „exactly as in the new slider
+component“.
+
+- **No surfaces:** the harp's open how-to lies straight over the strings; the
+  Bodyscan text stands on the page in the page's palette (and the X with it).
+- **The bar off the picture (harp, text):** measured over the sand and green
+  scales — the lightest fill that clears 3:1 (1.4.11) against both its track
+  and the ground is **green-8 on a --surface-sunken track**: 3.10:1 against
+  the track, 3.45:1 against the page, 3.39:1 against the harp's ground
+  (#F1ECE2, sampled under the bar). The track is nearly the ground (1.1:1);
+  the fill carries the meaning. Where the fill's edge crosses a string
+  (sand-7) it is about 2:1 — a pixel wide, left. The picture keeps Figma's
+  colours.
+- **The pill:** the Slider's value pill (label-md, --sp-1 / --sp-2,
+  --surface-sunken, fully round), under the end of the fill and kept inside
+  the bar, 8 px below it; „noch 1:23“ — „noch“ is mine, so a bare time under
+  a progress bar does not read as time played. A mouse shows it while over
+  the bar; a tap shows it for 3 s, a second tap hides it. The hit area is the
+  head's 44 px row. On the picture the pill takes the dark palette, like
+  everything inside the image. The bar's spoken value follows as
+  `aria-valuetext` („noch 1:23“), once a second.
+- Verified in Chromium at 393 × 852, mouse and touch; `pnpm check` green.

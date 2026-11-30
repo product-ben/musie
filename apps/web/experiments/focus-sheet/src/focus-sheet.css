@@ -109,6 +109,47 @@
   pointer-events: none;
 }
 
+/* The bar's hit area: the head's whole 44 px row beside the X, so a finger
+   finds it. It takes the touch the head itself lets through. */
+.musie-hoeren__bar {
+  position: relative;
+  flex: 1 1 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+/* The remaining time, under the end of the fill — the Slider's value pill
+   (musy-components.css, .musy-slider__current while held): label-md,
+   --sp-1 / --sp-2, fully round, --surface-sunken. Hoeren.tsx places it and
+   keeps it inside the bar. */
+.musie-hoeren__pill-row {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% + 2px + var(--sp-2));
+  pointer-events: none;
+}
+
+.musie-hoeren__pill {
+  position: absolute;
+  inset-block-start: 0;
+  translate: -50% 0;
+  box-sizing: border-box;
+  padding-block: var(--sp-1);
+  padding-inline: var(--sp-2);
+  border-radius: var(--radius-full);
+  background-color: var(--surface-sunken);
+  color: var(--on-surface);
+  font-family: var(--type-label-md-family);
+  font-size: var(--type-label-md-size);
+  font-weight: var(--type-label-md-weight);
+  line-height: var(--type-label-md-line);
+  letter-spacing: var(--type-label-md-tracking);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .musie-hoeren__progress {
   flex: 1 1 auto;
   block-size: 4px;
@@ -265,11 +306,12 @@
   text-wrap: pretty;
 }
 
-/* ═══ TEXT CARD (variant „text“, Bodyscan) ═══════════════════════════════
-   The card without a picture: the instruction in large type, in the dark
-   palette like everything inside the card, so bar and X read as on the
-   picture. Clear of the head at the top; centred in what is left; 22 px in
-   from the sides, level with where the bar starts. */
+/* ═══ TEXT (variant „text“, Bodyscan) ═════════════════════════════════════
+   Where the picture was: the instruction in large type, straight on the
+   page — no box (Ben, 2026-11-30: „there is no dark box, but the text is
+   just displayed as it currently is“). Clear of the head at the top; centred
+   in what is left; 22 px in from the sides, level with where the bar
+   starts. */
 .musie-hoeren__text {
   position: absolute;
   inset: 0;
@@ -279,8 +321,25 @@
   gap: var(--sp-4);
   padding: calc(10px + var(--target-primary) + var(--sp-4)) 22px calc(22px + var(--sp-4));
   overflow-y: auto;
-  background-color: var(--surface);
   color: var(--on-surface);
+}
+
+/* ═══ THE BAR OFF THE PICTURE (harp, text) ═══════════════════════════════
+   Ben, 2026-11-30: subtler, and still WCAG AA. 1.4.11 asks 3:1 for a graphic
+   needed to understand it; the fill borders the track at its end and the
+   ground along its edges. Measured over the scales: the lightest fill that
+   clears 3:1 against both is green-8 on a --surface-sunken track — 3.10:1
+   against the track, 3.45:1 against the page, 3.39:1 against the harp's
+   ground (#F1ECE2, sampled under the bar). The track itself is nearly the
+   ground (1.1:1); it is the fill that carries the meaning. green-8 is a raw
+   scale token — an experiment may (rule 10); in the app it would want a
+   semantic name. */
+.musie-hoeren:not([data-surface='picture']) .musie-hoeren__progress {
+  background-color: var(--surface-sunken);
+}
+
+.musie-hoeren:not([data-surface='picture']) .musie-hoeren__fill {
+  background-color: var(--green-8);
 }
 
 .musie-hoeren__text > h2 {
@@ -340,17 +399,5 @@
   pointer-events: auto;
 }
 
-/* Over the strings the bar needs a fill that is not the background: the
-   page's primary green on the same translucent track. The X is the page's
-   own palette there (Hoeren.tsx). A choice of this experiment, not Figma's. */
-.musie-hoeren[data-surface='stage'] .musie-hoeren__fill {
-  background-color: var(--interactive-primary);
-}
-
-/* The open instruction over the strings sits on the page's surface, so the
-   text does not read across them. */
-.musie-hoeren[data-surface='stage'] .musie-hoeren__instruction-body {
-  margin-block-start: var(--sp-2);
-  border-radius: var(--radius-panel);
-  background-color: var(--surface);
-}
+/* The open instruction lies straight over the strings, no surface of its own
+   (Ben, 2026-11-30). The X is the page's own palette there (Hoeren.tsx). */

@@ -239,6 +239,7 @@ function ListenPage({ run, withPicture }: { run: ListenRun; withPicture: boolean
 
   const { time } = player;
   const progress = React.useCallback(() => (gate > 0 ? time() / gate : 0), [time, gate]);
+  const remaining = React.useCallback(() => Math.max(0, gate - time()), [time, gate]);
 
   const blocks = React.useMemo(() => parseMarkdown(exercise.listenMd), [exercise.listenMd]);
   const surface: HoerenSurface = withPicture && run.card !== null
@@ -259,6 +260,7 @@ function ListenPage({ run, withPicture }: { run: ListenRun; withPicture: boolean
           surface={surface}
           transport={playerTransport(player)}
           progress={progress}
+          remaining={remaining}
           percent={Math.round(Math.min(1, player.position / gate) * 100)}
           /* The picture's sheet opens the question; the text card already
              holds the instruction, so there is nothing to open. */
@@ -342,6 +344,7 @@ function HarpPage() {
     const now = clockRef.current;
     return now.durationMs > 0 ? 1 - remainingMs(now, performance.now()) / now.durationMs : 0;
   }, []);
+  const remaining = React.useCallback(() => remainingMs(clockRef.current, performance.now()) / 1000, []);
 
   const touch = React.useMemo(() => isTouchScreen(), []);
   const howTo = touch ? HARP.playTouchMd : HARP.playPointerMd;
@@ -388,6 +391,7 @@ function HarpPage() {
           surface={surface}
           transport={transport}
           progress={progress}
+          remaining={remaining}
           percent={Math.round((1 - clock.leftMs / clock.durationMs) * 100)}
           instruction={howTo}
           gateMet={done}

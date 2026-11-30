@@ -23,6 +23,18 @@
  * Drawn every animation frame from `progress()`, without React — a bar that
  * followed `timeupdate` stepped (Ben: „sieht laggy aus“).
  *
+ * ITS REMAINING TIME (Ben, 2026-11-30): hovering the bar with a mouse, or
+ * tapping it, shows the time left of the minimum in a pill under the end of
+ * the fill — the new Slider's value pill (label-md, --sp-1 / --sp-2,
+ * --surface-sunken, fully round). A tap shows it for 3 s, or until the next
+ * tap. The bar's hit area is the head's 44 px row, not its 4 px line.
+ *
+ * ITS COLOURS outside the picture (harp, text) are the subtlest pair that
+ * still meets WCAG AA 1.4.11 (3:1 for a graphic needed to understand it):
+ * track --surface-sunken, fill green-8 — 3.10:1 against the track, 3.45:1
+ * against the page, 3.39:1 against the harp's ground; every lighter fill
+ * from the scales falls below 3:1. On the picture they stay Figma's.
+ *
  * ── THE ROW AND THE INSTRUCTION ──────────────────────────────────────────
  * Ben's comments on Figma 375:9175:
  *   · while the minimum runs: Pause left, „Was sollte ich machen?“ right; the
@@ -76,6 +88,8 @@ export interface HoerenProps {
   transport: Transport;
   /** 0–1, read every animation frame: the share of the minimum done. */
   progress: () => number;
+  /** Seconds of the minimum left, read every frame while the pill shows. */
+  remaining: () => number;
   /** 0–100, for the bar's `aria-valuenow` — coarse is fine. */
   percent: number;
   /** What „Was sollte ich machen?“ opens; null where there is nothing to open. */
@@ -196,18 +210,31 @@ function PictureCard({
   );
 }
 
+/** 83 → „1:23“: m:ss, rounded up, as the app's clocks count. */
+function clock(seconds: number): string {
+  const whole = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
 export function Hoeren({
-  title, surface, transport, progress, percent, instruction, gateMet, onReflect, onClose,
+  title, surface, transport, progress, remaining, percent, instruction, gateMet, onReflect, onClose,
 }: HoerenProps) {
   const [showInstruction, setShowInstruction] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [card, setCard] = React.useState<CardSize | null>(null);
+  const [pill, setPill] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const headRef = React.useRef<HTMLDivElement>(null);
   const footRef = React.useRef<HTMLDivElement>(null);
   const actionsRef = React.useRef<HTMLDivElement>(null);
   const fillRef = React.useRef<HTMLDivElement>(null);
+  const barRef = React.useRef<HTMLDivElement>(null);
+  const trackRef = React.useRef<HTMLDivElement>(null);
+  const pillRef = React.useRef<HTMLSpanElement>(null);
+  const pillTimer = React.useRef<number | undefined>(undefined);
   const onStage = surface.kind === 'stage';
+  /* Only the picture is „inside the image“ and takes the dark palette. */
+  const onImage = surface.kind === 'picture';
 
   /* THE CARD'S SIZE, from the view: its inner box minus the action row is
      what the card may take with the instruction closed. The instruction is
@@ -236,17 +263,58 @@ export function Hoeren({
     return () => observer.disconnect();
   }, [onStage]);
 
-  /* The bar, every frame. */
+  /* The bar, every frame — and, while it shows, the pill: its figure, and
+     its place under the end of the fill, kept inside the bar. The bar's
+     spoken value follows once a second. */
   React.useEffect(() => {
     let frame = 0;
+    let said = '';
     const draw = () => {
+      const share = Math.min(1, Math.max(0, progress()));
       const fill = fillRef.current;
-      if (fill !== null) fill.style.inlineSize = `${Math.min(1, Math.max(0, progress())) * 100}%`;
+      if (fill !== null) fill.style.inlineSize = `${share * 100}%`;
+      const left = clock(remaining());
+      if (left !== said) {
+        said = left;
+        trackRef.current?.setAttribute('aria-valuetext', `noch ${left}`);
+      }
+      const tag = pillRef.current;
+      const bar = trackRef.current;
+      if (tag !== null && bar !== null) {
+        if (tag.textContent !== `noch ${left}`) tag.textContent = `noch ${left}`;
+        const width = bar.clientWidth;
+        const half = tag.offsetWidth / 2;
+        const at = Math.min(Math.max(share * width, half), Math.max(half, width - half));
+        tag.style.insetInlineStart = `${at}px`;
+      }
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [progress]);
+  }, [progress, remaining]);
+
+  /* The pill: a mouse shows it while over the bar; a tap shows it for 3 s,
+     and a second tap hides it. */
+  const onBarEnter = (event: React.PointerEvent) => {
+    if (event.pointerType === 'mouse') setPill(true);
+  };
+  const onBarLeave = (event: React.PointerEvent) => {
+    if (event.pointerType === 'mouse') setPill(false);
+  };
+  const onBarTap = (event: React.PointerEvent) => {
+    if (event.pointerType === 'mouse') return;
+    window.clearTimeout(pillTimer.current);
+    setPill((shown) => {
+      if (shown) return false;
+      pillTimer.current = window.setTimeout(() => setPill(false), 3000);
+      return true;
+    });
+  };
+  React.useEffect(() => () => window.clearTimeout(pillTimer.current), []);
+  /* The pill's figure from its first frame, before the loop places it. */
+  React.useLayoutEffect(() => {
+    if (pill && pillRef.current !== null) pillRef.current.textContent = `noch ${clock(remaining())}`;
+  }, [pill, remaining]);
 
   /* Escape closes the menu first, then the view, as the old sheet's did. */
   React.useEffect(() => {
@@ -273,10 +341,10 @@ export function Hoeren({
     '--musie-card-h': `${card.height}px`,
   } as React.CSSProperties);
 
-  /* The X: dark palette inside a picture or text card, the page's own over
-     the instrument. Disabled while the effect menu covers the picture. */
+  /* The X: dark palette on the picture, the page's own elsewhere. Disabled
+     while the effect menu covers the picture. */
   const close = (
-    <div className="musie-hoeren__on-image" data-theme={onStage ? undefined : 'dark'}>
+    <div className="musie-hoeren__on-image" data-theme={onImage ? 'dark' : undefined}>
       <IconButton glyph={X} label={`${title} beenden`} tooltip={false} disabled={menuOpen} onClick={onClose} />
     </div>
   );
@@ -296,21 +364,35 @@ export function Hoeren({
         <div className="musie-hoeren__media">
           {surface.kind === 'picture' && <PictureCard surface={surface} menuOpen={menuOpen} onMenu={setMenuOpen} />}
           {surface.kind === 'text' && (
-            <div className="musie-hoeren__text" data-theme="dark">
+            <div className="musie-hoeren__text">
               <h2>{surface.heading}</h2>
               {surface.body !== '' && <p>{surface.body}</p>}
             </div>
           )}
           <div ref={headRef} className="musie-hoeren__head">
             <div
-              className="musie-hoeren__progress"
-              role="progressbar"
-              aria-label="Mindestzeit"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
+              ref={barRef}
+              className="musie-hoeren__bar"
+              onPointerEnter={onBarEnter}
+              onPointerLeave={onBarLeave}
+              onPointerUp={onBarTap}
             >
-              <div ref={fillRef} className="musie-hoeren__fill" />
+              <div
+                ref={trackRef}
+                className="musie-hoeren__progress"
+                role="progressbar"
+                aria-label="Mindestzeit"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+              >
+                <div ref={fillRef} className="musie-hoeren__fill" />
+              </div>
+              {pill && (
+                <span className="musie-hoeren__pill-row" data-theme={onImage ? 'dark' : undefined} aria-hidden="true">
+                  <span ref={pillRef} className="musie-hoeren__pill" />
+                </span>
+              )}
             </div>
             {close}
           </div>
