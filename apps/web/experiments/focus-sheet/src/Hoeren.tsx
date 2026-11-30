@@ -60,7 +60,7 @@ import * as React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight, Check, Info, Pencil, RotateCcw, X } from 'lucide-react';
 import { Button, IconButton, RadioGroupText } from '@musie/design-system';
-import { EFFECTS, effectById, effectUrl } from './effect';
+import { EFFECTS, effectById, effectUrl, isPlayable } from './effect';
 import type { Effect } from './effect';
 import { REFLECT_LABEL } from './reflect';
 
@@ -168,14 +168,17 @@ function PictureCard({
     <>
       <div className="musie-hoeren__layer">
         <img src={imageSrc} alt={imageAlt} />
-        <iframe
-          /* A new effect is a new page: keyed, so it starts from the card. */
-          key={effect.id}
-          ref={frameRef}
-          className="musie-hoeren__effect"
-          src={effectUrl(effect, imageSrc)}
-          title={`Mit dem Bild spielen: ${effect.name}`}
-        />
+        {/* „Gar nicht“: no effect page at all — the picture, untouchable. */}
+        {isPlayable(effect) && (
+          <iframe
+            /* A new effect is a new page: keyed, so it starts from the card. */
+            key={effect.id}
+            ref={frameRef}
+            className="musie-hoeren__effect"
+            src={effectUrl(effect, imageSrc)}
+            title={`Mit dem Bild spielen: ${effect.name}`}
+          />
+        )}
       </div>
       {/* „The context (label & radio group) menu replaces the image.“ */}
       {menuOpen && (
@@ -233,7 +236,11 @@ export function Hoeren({
   const pillRef = React.useRef<HTMLSpanElement>(null);
   const pillTimer = React.useRef<number | undefined>(undefined);
   const onStage = surface.kind === 'stage';
-  /* Only the picture is „inside the image“ and takes the dark palette. */
+  /* Only the picture is „inside the image“ and takes the dark palette — and
+     only the picture is a centred card (Ben, 2026-11-30: „das Layout mit
+     diesem in der Mitte wollen wir nur bei der Bildoption“). Text and harp
+     run the full width: X top right, play bottom left, the way on bottom
+     right. */
   const onImage = surface.kind === 'picture';
 
   /* THE CARD'S SIZE, from the view: its inner box minus the action row is
@@ -242,7 +249,7 @@ export function Hoeren({
      pixel would restart an effect. */
   React.useEffect(() => {
     const root = rootRef.current;
-    if (root === null || onStage) return undefined;
+    if (root === null || !onImage) return undefined;
     const update = () => {
       const style = getComputedStyle(root);
       const innerW = root.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
@@ -261,7 +268,7 @@ export function Hoeren({
     observer.observe(root);
     update();
     return () => observer.disconnect();
-  }, [onStage]);
+  }, [onImage]);
 
   /* The bar, every frame — and, while it shows, the pill: its figure, and
      its place under the end of the fill, kept inside the bar. The bar's
@@ -336,7 +343,7 @@ export function Hoeren({
   }, []);
 
   const toggleInstruction = () => setShowInstruction((open) => !open);
-  const style = card === null || onStage ? undefined : ({
+  const style = card === null || !onImage ? undefined : ({
     '--musie-card-w': `${card.width}px`,
     '--musie-card-h': `${card.height}px`,
   } as React.CSSProperties);

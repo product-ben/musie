@@ -34,9 +34,20 @@ export const EFFECTS = [
   { id: 'morph', name: 'Morphen', alias: 'morphen', settleMs: 4000 },
   { id: 'stir', name: 'Farbe verrühren', alias: 'verruehren', settleMs: 18000 },
   { id: 'marble', name: 'Marmorieren', alias: 'marmorieren', settleMs: null },
+  /* „Gar nicht“ (Ben, 2026-11-30): the last row of the pen's menu — the
+     picture as it is, nothing to play with. A choice, never the draw. */
+  { id: 'none', name: 'Gar nicht', alias: 'garnicht', settleMs: null },
 ] as const;
 
 export type Effect = (typeof EFFECTS)[number];
+
+/** What a new tab draws from: every effect, not „Gar nicht“. */
+const DRAWN = EFFECTS.filter((effect) => effect.id !== 'none');
+
+/** Is there anything to play with? */
+export function isPlayable(effect: Effect): boolean {
+  return effect.id !== 'none';
+}
 
 const KEY = 'focus-sheet-effect';
 
@@ -55,7 +66,7 @@ function pick(): Effect {
   } catch {
     /* no storage: a new pick per page load */
   }
-  const chosen = forced ?? stored ?? EFFECTS[Math.floor(Math.random() * EFFECTS.length)];
+  const chosen = forced ?? stored ?? DRAWN[Math.floor(Math.random() * DRAWN.length)];
   try {
     window.sessionStorage.setItem(KEY, chosen.id);
   } catch {

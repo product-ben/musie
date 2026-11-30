@@ -279,11 +279,13 @@
 /* Desktop and tablet held sideways (Ben, 2026-11-30): the question and
    „Bereit zum Reflektieren?“ in one row. Landscape AND at least 1024 px
    (--bp-lg, „tablet landscape“), so a phone held sideways — landscape too,
-   but too narrow for both — keeps them stacked. */
+   but too narrow for both — keeps them stacked. The button is TOP-aligned
+   with the text (Ben, the same day), so a question on two lines does not
+   pull it down to its middle. */
 @media (orientation: landscape) and (min-width: 1024px) {
   .musie-hoeren__instruction-body {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
   }
 
@@ -382,14 +384,18 @@
   pointer-events: none;
 }
 
-.musie-hoeren[data-surface='stage'] .musie-hoeren__media {
+/* FULL WIDTH, for the harp AND the text (Ben, 2026-11-30: the centred card
+   is the picture's alone). The frame fills the room above the foot, the
+   foot spans the width: X top right, play bottom left, the way on bottom
+   right. */
+.musie-hoeren:not([data-surface='picture']) .musie-hoeren__media {
   inline-size: 100%;
   block-size: 100%;
   overflow: visible;
   border-radius: 0;
 }
 
-.musie-hoeren[data-surface='stage'] .musie-hoeren__foot {
+.musie-hoeren:not([data-surface='picture']) .musie-hoeren__foot {
   inline-size: 100%;
 }
 

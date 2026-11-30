@@ -13579,3 +13579,24 @@ component“.
   everything inside the image. The bar's spoken value follows as
   `aria-valuetext` („noch 1:23“), once a second.
 - Verified in Chromium at 393 × 852, mouse and touch; `pnpm check` green.
+
+### Follow-up, 2026-11-30 — „Gar nicht“, a top-aligned button, the text at full width
+
+Ben (dictated): add „Gar nicht“ to the picture's menu, the last row — then
+the picture cannot be played with; the reflect button top-aligned with the
+instruction text; and the text variant laid out like the harp — content at
+full width, X top right, play bottom left, the way on bottom right — „das
+Layout mit diesem in der Mitte wollen wir nur bei der Bildoption“.
+
+- **„Gar nicht“** is the menu's fifth and last row: no effect page at all, so
+  a drag changes nothing and no reset appears; the pen stays, to choose
+  again. Stored for the tab like the others; never the random draw (24 new
+  tabs: water 4, morph 10, stir 6, marble 4). `?effekt=garnicht` forces it.
+- **Top-aligned:** in the one-row layout (landscape, ≥ 1024 px) the button's
+  top meets the text's (measured 828 / 828 at 1440 × 900). Read as the row
+  layout — stacked, the button is below the text anyway.
+- **Text at full width:** the centred card is the picture's alone now. Text
+  and harp take the whole room: frame 361 / 736 / 1408 px wide at 393 /
+  768 / 1440, X 27 px from the window's right edge, Pause at the left of the
+  foot, „Bereit zum Reflektieren?“ at its right. At 1440 the body runs to
+  ~1200 px a line — long for reading; Ben asked for full width.
