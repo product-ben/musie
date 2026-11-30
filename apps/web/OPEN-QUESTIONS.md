@@ -13600,3 +13600,25 @@ Layout mit diesem in der Mitte wollen wir nur bei der Bildoption“.
   768 / 1440, X 27 px from the window's right edge, Pause at the left of the
   foot, „Bereit zum Reflektieren?“ at its right. At 1440 the body runs to
   ~1200 px a line — long for reading; Ben asked for full width.
+
+### Follow-up, 2026-11-30 — the instruction rises from below the screen
+
+Ben: „Die neue Zeile sollte immer ganz unten aus dem Bildschirm herein
+fahren, im Moment ist noch eine bg-farbene Zeile dazwischen.“
+
+- **Why there was a strip:** the instruction was revealed by a window
+  opening downward from the row, above the view's bottom padding — the text
+  never moved, and the padding stood still under it.
+- **Now:** the bottom room is the foot's own last element, with no
+  background; the instruction grows 0fr → 1fr as before, but its text is not
+  clipped — it hangs from the instruction's top edge, reaching through the
+  bottom room and off the screen, where the view (`overflow: hidden`) cuts
+  it. As the instruction grows, its top edge climbs and the text with it.
+- **Tried first and measured wrong:** minmax(pad, 0fr) → minmax(pad, 1fr)
+  with the text hanging from the clip's bottom — the grid box outgrew its
+  own row mid-animation (instruction 819–852, row 819–835), and the strip
+  came back.
+- **Measured, every frame, Chromium and WebKit alike:** the text's top
+  852 → 822 → 771 → 739 → 720 → 708 → 703 → 702 (852 is the screen's edge),
+  steadily, no bounce; open, the last line ends 32 px above the edge as
+  before; closed, the card is 760 and the row 16 px above the edge as before.

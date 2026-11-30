@@ -32,10 +32,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+  /* The bottom edge's room is NOT padding here: it belongs to the foot, so
+     the instruction can rise from the very edge of the screen (Ben,
+     2026-11-30: „ganz unten aus dem Bildschirm herein“). */
+  --musie-foot-pad: max(var(--sp-4), env(safe-area-inset-bottom));
+  /* Cuts the shut instruction, which hangs below the screen's edge. */
+  overflow: hidden;
   padding:
     max(var(--sp-4), env(safe-area-inset-top))
     max(var(--sp-4), env(safe-area-inset-right))
-    max(var(--sp-4), env(safe-area-inset-bottom))
+    0
     max(var(--sp-4), env(safe-area-inset-left));
   background-color: var(--surface);
   color: var(--on-surface);
@@ -246,10 +252,22 @@
   margin: 0;
 }
 
-/* THE INSTRUCTION SLIDES (Ben, 2026-11-30). Grid rows 0fr → 1fr animate its
-   height to its content and back without measuring it; the card above gives
-   up the same room as it goes, so its bottom edge travels with it. The
-   design system's motion tokens are 1 ms under prefers-reduced-motion. */
+/* THE INSTRUCTION RISES FROM BELOW THE SCREEN (Ben, 2026-11-30: „sollte
+   immer ganz unten aus dem Bildschirm herein fahren, im Moment ist noch eine
+   bg-farbene Zeile dazwischen“). The strip was the view's bottom padding:
+   the text was revealed by a window opening above it, so it never moved and
+   the strip stood still under it.
+     · grid rows 0fr → 1fr grow the instruction from nothing to its content,
+       and the card above gives up the same room;
+     · its text is NOT clipped: it hangs from the instruction's top edge and,
+       shut, reaches down through the bottom room and off the screen, where
+       the view (overflow: hidden) cuts it. As the instruction grows its top
+       edge climbs, and the text climbs with it — up from below the screen,
+       across the bottom room, into place. Nothing stands still under it.
+   Tried first: minmax(pad, 0fr) → minmax(pad, 1fr) with the text hanging
+   from the clip's bottom. Measured wrong: the grid box outgrew its own row
+   mid-animation, and the strip came back. The design system's motion tokens
+   are 1 ms under prefers-reduced-motion. */
 .musie-hoeren__instruction {
   display: grid;
   grid-template-rows: 0fr;
@@ -262,18 +280,33 @@
 
 .musie-hoeren__instruction-clip {
   min-block-size: 0;
-  overflow: hidden;
 }
 
-/* --sp-4 above (the gap to the row), beside and below, as drawn (the view's
-   own padding comes on top); the secondary „Bereit zum Reflektieren?“ under
-   the text, the card inset (24) apart, as on 375:9124. */
+/* --sp-4 above (the gap to the row), beside and below — with the bottom room
+   under it, the same 32 px to the edge as before. The secondary „Bereit zum
+   Reflektieren?“ under the text, the card inset (24) apart, as on 375:9124. */
 .musie-hoeren__instruction-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-inset-card);
-  padding: var(--sp-4) var(--sp-4) var(--sp-4);
+  padding: var(--sp-4);
+}
+
+/* The screen's bottom room, under everything — the rising text passes
+   through it, so it has no background of its own. */
+.musie-hoeren__foot-pad {
+  flex: none;
+  block-size: var(--musie-foot-pad);
+}
+
+/* Resolves --musie-foot-pad (env() included) to pixels for Hoeren.tsx. */
+.musie-hoeren__probe {
+  position: absolute;
+  inline-size: 0;
+  block-size: var(--musie-foot-pad);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Desktop and tablet held sideways (Ben, 2026-11-30): the question and

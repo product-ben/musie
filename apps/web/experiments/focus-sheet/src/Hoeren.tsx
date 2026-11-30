@@ -234,6 +234,7 @@ export function Hoeren({
   const barRef = React.useRef<HTMLDivElement>(null);
   const trackRef = React.useRef<HTMLDivElement>(null);
   const pillRef = React.useRef<HTMLSpanElement>(null);
+  const probeRef = React.useRef<HTMLSpanElement>(null);
   const pillTimer = React.useRef<number | undefined>(undefined);
   const onStage = surface.kind === 'stage';
   /* Only the picture is „inside the image“ and takes the dark palette — and
@@ -256,7 +257,10 @@ export function Hoeren({
       const innerH = root.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
       const gap = Number.parseFloat(style.rowGap) || 0;
       const actions = actionsRef.current?.getBoundingClientRect().height ?? 0;
-      const room = Math.max(0, innerH - gap - actions);
+      /* The screen's bottom room belongs to the foot now (the instruction
+         rises from the edge), so it is subtracted here, not padding. */
+      const bottom = probeRef.current?.offsetHeight ?? 0;
+      const room = Math.max(0, innerH - gap - actions - bottom);
       if (window.matchMedia(WIDE).matches) {
         const width = Math.round(Math.min(innerW, (room * 16) / 9));
         setCard({ width, height: Math.round((width * 9) / 16) });
@@ -366,6 +370,7 @@ export function Hoeren({
       aria-label={title}
       style={style}
     >
+      <span ref={probeRef} className="musie-hoeren__probe" aria-hidden="true" />
       {onStage && <div className="musie-hoeren__backdrop">{surface.render({ top: headRef, bottom: footRef })}</div>}
       <div className="musie-hoeren__stage">
         <div className="musie-hoeren__media">
@@ -462,6 +467,8 @@ export function Hoeren({
             </div>
           </div>
         )}
+        {/* The screen's bottom room — the shut instruction hangs through it. */}
+        <div className="musie-hoeren__foot-pad" />
       </div>
     </div>
   );
