@@ -417,3 +417,51 @@ order**, not argued from source. The checks that have caught real defects here:
 - for a float, the width of each individual line — a float that is not working
   looks identical to one that is at the container level;
 - DOM order against visual order, for anything positioned or floated.
+
+---
+
+## L16 · Back is one step
+
+**Back goes to the previous screen, and no further.** The browser's Back arrow,
+the iPhone's edge swipe and Android's system back are one gesture, and inside a
+flow it undoes exactly one thing: it closes the sheet on top, goes up one level
+inside a drill-down, dismisses a dialog — and only when nothing is open does it
+step back to the previous step. Ben, 2026-11-30, after it was reported from an
+iPhone that Back "throws people out of the exercise".
+
+1. **Every layer a person can see is one history entry** — a step, a sheet over
+   it, a level inside a sheet (`DrillDown`), a dialog (`Lightbox`).
+2. **Opening a layer pushes an entry**, from the press that opens it.
+3. **Closing a layer goes back one entry, whichever way it closes** — its ×,
+   Escape, the scrim, a choice that ends it, its own *Fertig*. Never a
+   *replace*: a replace leaves an entry behind that shows the same screen, so
+   the next Back visibly does nothing, the person presses again, and lands one
+   layer further back than they meant. That was the defect.
+4. **A step that opens with a sheet pushes the step, then the sheet**, so Back
+   from the sheet lands on the step underneath.
+5. **Moving on from inside a sheet is a step forward from the sheet.** Back from
+   the next step reopens it — it is the screen that was there.
+6. **The one exception is a cold deep link**, which has nothing of the product
+   behind it. Then closing replaces the entry with the screen underneath,
+   rather than going back out of the product.
+
+The components stay router-free: `Sheet`, `Lightbox` and `DrillDown` report
+every open, close and move (`onOpenChange`, `onPathChange`) and the screen
+decides what history does with it. `DrillDown` takes a controlled `path` for
+exactly this (story *Controlled By History*). In Musie the rule is coded once,
+in `apps/web/src/lib/layers.ts`, and walked in Chromium and WebKit by
+`apps/web/e2e/back.spec.ts`.
+
+**A surface that is strummed keeps the left edge.** On an iPhone a touch that
+starts at the left edge and moves right is Safari's Back, and on an instrument
+that is a strum: two testers of the harp went Back by plucking its leftmost
+string (`docs/plans/back-gesture.md`). Safari has no switch for it, but it
+honours a cancelled `touchstart` there — measured on Ben's iPhone, 2026-11-30,
+on the harp first and then on all three instruments. So while an instrument's
+sheet is up, a touch that starts in the left 24 px is cancelled
+(`apps/web/src/instruments/engine/edgeGuard.ts`); the instrument still hears
+it, because it listens to pointer events. Only then and only there: everywhere
+else the edge swipe is Back, as this rule wants, and Safari's back arrow always
+is. Android's system back belongs to the system and is not reached — there,
+this rule is what makes the accident cheap: it closes one layer, and Forward
+restores it.

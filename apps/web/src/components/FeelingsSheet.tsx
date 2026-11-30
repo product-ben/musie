@@ -45,6 +45,13 @@
  * festhalten."* `DrillDown` locks itself after a pick; this sheet's reset
  * button is what unlocks it, by remounting the component.
  *
+ * ── EVERY LEVEL IS A HISTORY ENTRY — D5, Ben 2026-11-30 ───────────────────
+ * The browser's Back, and the iPhone's edge swipe with it, goes up ONE level,
+ * exactly as the back row does — it used to close the whole sheet and lose
+ * the path. So the drill-down is controlled (`DrillDown`'s `path`) and the
+ * path lives in the history entry, which the step owns: `onPathChange` pushes
+ * a level and goes back from one. Layer 3, L16 · Back is one step.
+ *
  * ── THE SOFT CAP IS FIVE, AND IT IS NOT A CONSTRAINT ──────────────────────
  * Past five the foot offers only *Ich bin fertig*. Nothing is blocked, no
  * error is shown, and removing one on /reflect makes room. A sixth row
@@ -60,6 +67,15 @@ import type { HeldFeeling } from '../lib/feelings';
 export interface FeelingsSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * The levels drilled into, as node ids, root first — from the history
+   * entry, so Back goes up one (L16). Optional only for the Reflexion
+   * experiment, which reuses this sheet and is left as it was (rule 10):
+   * without it the drill-down keeps its own path, as before.
+   */
+  path?: readonly string[];
+  /** Down one level (a push) or up (a step back) — the step owns history. */
+  onPathChange?: (path: readonly string[]) => void;
   /** What is already held — so the wheel can refuse a repeat, and so the cap
    *  knows where it is. */
   held: HeldFeeling[];
@@ -70,7 +86,7 @@ export interface FeelingsSheetProps {
 }
 
 export function FeelingsSheet({
-  open, onOpenChange, held, onPick, error,
+  open, onOpenChange, path, onPathChange, held, onPick, error,
 }: FeelingsSheetProps) {
   const t = useT();
   const { locale } = useLocale();
@@ -82,12 +98,16 @@ export function FeelingsSheet({
   const [pickedHere, setPickedHere] = React.useState(0);
 
   /**
-   * REMOUNTS `DrillDown`, which is how *Weiteres Gefühl festhalten* resets it
-   * to level 1. A `key` change rather than an imperative handle: "the same
-   * component, a fresh start" is what React already has a word for.
+   * REMOUNTS `DrillDown`, which is how *Weiteres Gefühl festhalten* clears
+   * its one-pick lock. A `key` change rather than an imperative handle: "the
+   * same component, a fresh start" is what React already has a word for. The
+   * LEVEL is not reset here any more — it is the history entry's, and
+   * *another* goes back to the first one (`onPathChange([])`).
    *
-   * It also resets on OPEN, so the sheet never reopens half way down a branch
-   * somebody left three minutes ago.
+   * It also remounts on OPEN. Opened from its button the sheet starts at the
+   * first level, because that push carries no path; reached again by Back or
+   * Forward it shows the level that entry holds, which is the screen that was
+   * there.
    */
   const [run, setRun] = React.useState(0);
 
@@ -277,7 +297,14 @@ export function FeelingsSheet({
         {!atCap && (
           <Button
             variant="outline"
-            onClick={() => { setRun((n) => n + 1); setAlreadyHeld(false); }}
+            onClick={() => {
+              setRun((n) => n + 1);
+              setAlreadyHeld(false);
+              /* Back to the first level by going BACK to it — the levels
+                 below were entries, and leaving them would make Back walk
+                 down a branch already finished with (L16). */
+              if (path !== undefined && path.length > 0) onPathChange?.([]);
+            }}
           >
             {t('reflect.feelings.sheet.another')}
           </Button>
@@ -318,6 +345,8 @@ export function FeelingsSheet({
       <DrillDown
         key={run}
         nodes={tree}
+        path={path}
+        onPathChange={onPathChange}
         onPick={pick}
         disabledIds={heldIds}
         onDepthChange={(next, stop) => { setDepth(next); setStopId(stop); }}

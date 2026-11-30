@@ -1,6 +1,6 @@
 # Layout — Layer 3
 
-Sixteen written rules about how components are arranged. Prose, not code,
+Seventeen written rules about how components are arranged. Prose, not code,
 because arrangement is the one part a component cannot own — and every number in
 them was measured rather than chosen.
 
@@ -14,6 +14,7 @@ flowchart TB
   P --> V["<b>L15</b> · verify by measurement"]
   C --> V
   L14["<b>L14</b> · a screen may invent a pattern<br/>only where no component exists"] --> V
+  L16["<b>L16</b> · back is one step<br/>every layer is one history entry"]
 ```
 
 ::: designers
@@ -117,13 +118,41 @@ copy.**
 The rule under all the others, and the reason this layer can be argued with: a
 layout claim is checked by reading computed styles in a real browser at 393px
 and 1280px, not by looking at it.
+
+## L16 — back is one step
+
+**Back goes to the previous screen, and no further.** The browser's Back arrow,
+the iPhone's edge swipe and Android's system back are one gesture, and inside an
+exercise it undoes exactly one thing:
+
+| On screen | Back does |
+|---|---|
+| A sheet (Hören, Musizieren, the cards, Gefühle, Gedanken, Verstehen) | closes it |
+| A level inside Gefühle | goes up one level, like the sheet's own back row |
+| A dialog (*Session schließen?*, *Reflexion abschließen*) | dismisses it |
+| Nothing open | goes to the previous step |
+| Einsteigen, the first step | leaves the exercise — the menu offers it back |
+
+**Closing a sheet any other way — its ×, *Fertig*, picking a feeling — is the
+same step back.** It used to swap the sheet for the step instead, which left a
+copy of the step behind: the next Back did nothing, people pressed again, and
+landed a layer further back than they meant. That is what "Back throws people
+out of the exercise" was (Ben, 2026-11-30).
+
+**On an instrument, the left edge is the instrument's.** On an iPhone a swipe
+from the left edge is Safari's Back, and a harp strummed from there went Back for
+two testers. So while an instrument's sheet is up, a touch that starts in the
+left 24 px is not Safari's swipe — it plays instead. Measured on Ben's iPhone,
+harp first, then all three. Safari's back arrow still closes the sheet, and
+everywhere else the edge swipe is Back. On Android the system back cannot be
+reached; there one layer closes, and Forward restores it.
 :::
 
 ::: devs
 ## Where it lives
 
 ```
-packages/design-system/docs/10-layout.md        the rules, L0–L15
+packages/design-system/docs/10-layout.md        the rules, L0–L16
 packages/design-system/docs/15-layout-evidence.md  the measurements behind them
 ```
 
@@ -187,6 +216,33 @@ sheet component, every declaration resolves to a token, the class carries the
 
 The prefix is not cosmetic. `musy-` is the system; `musie-` is the app. A screen
 file can therefore never be mistaken for a system file by grep.
+
+## L16 in practice, in this app
+
+One module, `apps/web/src/lib/layers.ts`, and every layer in a session goes
+through it. Opening pushes an entry carrying `{ layers: n }` — how many entries
+above the step underneath were pushed to get here. Closing `k` layers goes back
+`k` entries when `layers >= k`, and replaces the entry with the screen underneath
+when it is not (a cold deep link: nothing of ours is behind it).
+
+- **The sheets** stay on their valueless address tokens (`?focus`,
+  `?focus-feelings`, …); what the entry adds is the count.
+- **The Gefühle levels** are in the entry as `drill`, not in the address, and
+  `DrillDown` is controlled by them (`path` / `onPathChange`).
+- **The two dialogs** are in the entry as `dialog`; they were React state, so
+  Back moved the step under an open dialog.
+- **Route overlays** (`/menu`, `/diary/:id`) keep `useCloseOverlay`: plain links
+  carry no state.
+- **The instruments' edge** is `src/instruments/engine/edgeGuard.ts`: a
+  non-passive `touchstart` on `document` that cancels touches starting in the
+  left 24 px, except on controls. `SessionPlay` starts it with the sheet and
+  stops it with the sheet. That Safari honours it was measured on an iPhone, not
+  in a browser engine — `back.webkit.spec.ts` holds only that the guard is
+  there, at the edge alone, and gone with the sheet.
+
+`apps/web/e2e/back.spec.ts` and `back.webkit.spec.ts` walk every layer in
+Chromium and WebKit and press Back after each close — "no dead entry" can only
+be shown by the next Back changing something.
 
 ## Measuring, in practice
 

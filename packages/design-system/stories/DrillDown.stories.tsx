@@ -8,6 +8,7 @@
  */
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from '../src/Button';
 import { DrillDown } from '../src/DrillDown';
 import type { DrillDownLevel, DrillDownNode } from '../src/DrillDown';
 import { RadioCards } from '../src/RadioCards';
@@ -104,6 +105,36 @@ function PathReadout(args: React.ComponentProps<typeof DrillDown>) {
   );
 }
 
+/* The path held OUTSIDE the component, as the feelings sheet holds it in the
+   history entry. The second button stands in for the browser's Back and the
+   iPhone's edge swipe: it pops one level, exactly as the back row does (L16). */
+function HistoryPath(args: React.ComponentProps<typeof DrillDown>) {
+  const [stack, setStack] = React.useState<readonly (readonly string[])[]>([[]]);
+  const path = stack[stack.length - 1];
+  return (
+    <div style={{ display: 'grid', gap: 'var(--space-gap-stack)' }}>
+      <DrillDown
+        {...args}
+        path={path}
+        onPathChange={(next) => setStack((entries) => (
+          next.length > path.length ? [...entries, next] : entries.slice(0, -1)
+        ))}
+      />
+      <p data-type-step="body-sm" style={{ margin: 0, color: 'var(--on-surface-muted)' }}>
+        {`history: ${stack.map((entry) => `[${entry.join(' › ')}]`).join(' ')}`}
+      </p>
+      <Button
+        variant="outline"
+        size="min"
+        disabled={stack.length === 1}
+        onClick={() => setStack((entries) => entries.slice(0, -1))}
+      >
+        Browser-Zurück
+      </Button>
+    </div>
+  );
+}
+
 const meta = {
   title: 'Components/DrillDown',
   component: DrillDown,
@@ -148,7 +179,14 @@ const meta = {
           '',
           '**Escape is not taken.** It belongs to the surface this sits in — Lightbox,',
           'in the one consumer that exists. Going up a level must never race closing',
-          'the sheet, so the back row is the only way up.',
+          'the sheet, so inside the component the back row is the only way up.',
+          '',
+          '**The back gesture goes up one level** (Layer 3, L16 · Back is one step).',
+          'Pass `path` and `onPathChange` and the component is controlled: every',
+          'move is reported and nothing moves until the consumer passes the new',
+          'path. The feelings sheet keeps the path in the history entry, so the',
+          'browser’s Back — and the iPhone’s edge swipe — pops one level, exactly',
+          'as the back row does. See *Controlled By History*.',
           '',
           '**What the consumer owns.** `onPick` reports the full path and nothing',
           'else. “Show two buttons once something has been picked” is a fact about the',
@@ -174,6 +212,9 @@ const meta = {
     backLabel: { control: false, description: 'Rule 7 — the back row, e.g. “Zurück zu Glücklich”.' },
     levelLabel: { control: false, description: 'Rule 7 — the live region announcing a new level.' },
     disabledIds: { control: false, description: 'Nodes already held. Leaves only — a branch is never shut.' },
+    onDepthChange: { action: 'depthChange', description: 'The level changed — 0 is the first. Fired from an effect.' },
+    path: { control: false, description: 'The levels descended, as ids, root first. Passing it makes the component controlled (L16).' },
+    onPathChange: { action: 'pathChange', description: 'A row descended or the back row went up — the path it asks for.' },
   },
 } satisfies Meta<typeof DrillDown>;
 
@@ -259,6 +300,14 @@ export const CardsInTheSlot: Story = {
  *  There is no reset here — that is the consumer's button — so this story is
  *  how the locked state is looked at. */
 export const LockedAfterAPick: Story = {};
+
+/** CONTROLLED BY HISTORY — L16 · Back is one step. The path lives outside the
+ *  component, one entry per level, the way the feelings sheet keeps it in the
+ *  browser's history. Descend twice, then press *Browser-Zurück*: it pops one
+ *  level, exactly as the back row does, and the readout shows the stack. */
+export const ControlledByHistory: Story = {
+  render: (args) => <HistoryPath {...args} />,
+};
 
 /** AT PHONE WIDTH. Nine rows and a back row in a 360px column, which is the
  *  width the real consumer is read at — the sheet on a phone. */

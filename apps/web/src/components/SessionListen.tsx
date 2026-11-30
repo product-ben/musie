@@ -59,6 +59,7 @@ import {
 import type { ContentListItem, CountdownState, LightboxOrigin } from '@musie/design-system';
 import { ArrowDown, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useLayers } from '../lib/layers';
 import { Markdown } from './Markdown';
 import { useT } from '../i18n/localeContext';
 import { isHelperRevealed, rememberHelperRevealed } from '../lib/questions';
@@ -412,6 +413,7 @@ export function SessionListen({
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const layers = useLayers();
 
   /* DERIVED, NOT HELD. The sheet being open IS `?focus` being on the address,
      so there is no second boolean to disagree with it — and the browser's own
@@ -709,8 +711,9 @@ export function SessionListen({
     setOrigin(rect === null ? null : {
       top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left,
     });
-    /* PUSHED, so the browser's Back is one of the ways out of the sheet. */
-    navigate({ search: withView(location.search, FOCUS) });
+    /* PUSHED, so the browser's Back is one of the ways out of the sheet — a
+       layer over the stage (L16, `lib/layers`). */
+    layers.open({ search: withView(location.search, FOCUS) });
 
     if (duration > 0 && position >= duration) restart();
     else if (!playing) play();
@@ -724,16 +727,13 @@ export function SessionListen({
    * close that paused HERE would leave the track playing on the one route that
    * does not. One rule, hung on the thing all four change.
    *
-   * `location.key === 'default'` is `useCloseOverlay`'s test, for the same
-   * case: a cold deep link straight to `?focus` has nothing behind it, so
-   * going back would leave the app. Then the view is replaced instead.
+   * A cold deep link straight to `?focus` has nothing of ours behind it, so
+   * going back would leave the app; then the view is replaced instead. That
+   * test was `location.key === 'default'` and is `lib/layers`' now, the one
+   * place every layer in a run closes through (L16).
    */
   function leaveImmersive() {
-    if (location.key === 'default') {
-      navigate({ search: withView(location.search, OVERVIEW) }, { replace: true });
-      return;
-    }
-    navigate(-1);
+    layers.close({ search: withView(location.search, OVERVIEW) });
   }
 
   /**
