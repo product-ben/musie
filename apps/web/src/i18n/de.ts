@@ -387,7 +387,6 @@ export const de: Messages = {
   'session.step.select': 'Auswählen',  'session.step.view': 'Ansehen',
   'session.step.listen': 'Hören',
   'session.step.play': 'Musizieren',
-  'session.play.continue': 'Weiter zum Reflektieren',
   'session.play.keepPlaying': 'Weiterspielen',
   'session.intro.mode.legend': 'Wie möchtest du spielen?',
   'session.intro.vibration.title': 'Instrument spüren?',
@@ -395,13 +394,10 @@ export const de: Messages = {
   'session.intro.vibration.label': 'Instrument spüren',
   'session.intro.motion.denied': 'Bewegung ist nicht erlaubt. Du kannst sie in den Safari-Einstellungen unter „Bewegung & Ausrichtung“ erlauben. Die Übung geht auch ohne.',
   'session.play.close': 'Instrument schließen',
-  'session.play.timer.caption': 'mindestens spielen für diese Übung',
-  'session.play.timer.done': 'Die Mindestzeit ist um. Spiel weiter, so lange du magst.',
   'session.play.timer.play': 'Starten',
   'session.play.timer.resume': 'Fortsetzen',
   'session.play.timer.pause': 'Pause',
   'session.play.timer.restart': 'Noch einmal',
-  'session.play.timer.name': 'Countdown',
   'session.play.timer.started': 'Der Countdown läuft.',
   'session.play.timer.paused': 'Der Countdown ist pausiert. Du kannst weiter zum Reflektieren.',
   'session.play.timer.resumed': 'Der Countdown läuft wieder.',
@@ -646,17 +642,6 @@ export const de: Messages = {
      Übungs-Builder wollte es so für die Klangreise, und Ben für alle Übungen.
      Gelesen als zwei Schritte mit Namen, nicht als Aufforderung. */
   'session.listen.startLocked': 'Zuerst Hören, dann Reflektieren',
-  /* ── SHORTER, AND THE QUESTION IS WHY IT WORKS — Ben, 2026-10-12 ─────────
-     Was 'Wenn du bereit bist, beginne zu reflektieren'. The conditional spent
-     four words before reaching the verb, on a control that is only shown once
-     the gate has opened — so it was asking permission to offer the thing it
-     was already offering.
-
-     `Bereit?` keeps the whole of that courtesy in one word. It is the only
-     question mark on a button in this catalogue, and it earns it: the label
-     asks and answers in the same breath, which is what makes the imperative
-     after it read as an invitation rather than an order (§3). */
-  'session.listen.start': 'Bereit? Beginne zu reflektieren',
   /* Beschreibend, kein Satzzeichen-Deutsch: was zu sehen ist, in einem Satz.
      'Smartphone', weil 'Handy' in diesem Deck sonst nirgends steht. */
   'session.listen.infographicAlt': 'Eine Hand hält eine Karte über einen Tisch, daneben liegt ein Smartphone, aus dem Musik klingt.',
@@ -674,22 +659,49 @@ export const de: Messages = {
      `Fragen zurücksetzen` is a verb phrase and not `Zurücksetzen der Fragen`
      (§3), and `Hilfe zur Frage zeigen` carries its verb because a screen
      reader user hears the label and nothing else. */
-  /* ── ONE BUTTON, TWO PRESSES — Ben, 2026-10-12 ───────────────────────────
-     `questionHelp` is a VISIBLE LABEL now, not an icon button's accessible
-     name, so it reads as something you ask rather than as what the control is.
-     `bitte` is the one place this catalogue keeps it: §4 bars *Bitte* at the
-     START of an instruction the reader cannot decline, and this is the
-     opposite — the READER asking, in their own voice, for something entirely
-     optional. Dropping it would make a plea read as a command.
+  /* ── EIN DRUCK — Ben, 2026-11-30 ─────────────────────────────────────────
+     „Hilf mir bitte“ ist weg („hat niemand geklickt“), und mit ihm die erste
+     Stufe der Leiter: die Frage abzulehnen ist ein Druck, auf der Übersicht.
 
      `questionReroll` says the FRAGE does not work, not that the moment does.
      It replaces *Das klappt für mich gerade nicht*, whose `gerade` put the
      fault on the listener's hour; this one puts it on the question, which is
      the honest reading and the one the rejection log is counting. */
-  'session.listen.questionHelp': 'Hilf mir bitte',
   'session.listen.questionReroll': 'Die Frage funktioniert für mich nicht',
   'session.listen.questionExhausted': 'Keine weitere Frage übrig',
   'session.listen.questionReset': 'Fragen zurücksetzen',
+
+  /* ── DAS FOKUS-SHEET — 2026-11-30 ────────────────────────────────────────
+     Aus dem Experiment /experiments/focus-sheet/ (Figma Seite 30, Bens
+     Kommentare an 375:9175), geteilt von Hör- und Spiel-Sheet.
+
+     `instructionShow` ist die Frage der Person selbst, deshalb ein
+     Fragesatz in der ersten Person. `reflect` bleibt eine Frage wie zuvor
+     `start`: eine Einladung, kein Befehl — und überall derselbe Wortlaut, wo
+     der Weg weiter steht. `instructionHide` ist eine Handlung, also
+     Verbphrase ohne Artikel (§3). `noch {time}` sagt, was vom MINIMUM übrig
+     ist, nicht von der Musik; ohne führende Null, wie man es spricht. */
+  'session.focus.instructionShow': 'Was sollte ich machen?',
+  'session.focus.instructionHide': 'Anweisung ausblenden',
+  'session.focus.reflect': 'Bereit zum Reflektieren?',
+  'session.focus.progress': 'Mindestzeit',
+  'session.focus.remaining': 'noch {time}',
+
+  /* ── MIT DEM BILD SPIELEN — 2026-11-30 ──────────────────────────────────
+     Die Effektnamen sind Bens aus dem Experiment. `Gar nicht` steht als
+     Antwort auf die Frage der Legende da, deshalb klein weitergedacht und
+     ohne Verb. `canvas` ist der zugängliche Name der Fläche, solange ein
+     Effekt läuft: was sie ist und dass sie auf Berührung antwortet. */
+  'session.picture.legend': 'Wie möchtest du mit dem Bild spielen?',
+  'session.picture.choose': 'Mit dem Bild spielen: auswählen',
+  'session.picture.chooseClose': 'Auswahl schließen',
+  'session.picture.reset': 'Bild zurücksetzen',
+  'session.picture.canvas': 'Mit dem Bild spielen: {name}',
+  'session.picture.effect.water': 'Wasser',
+  'session.picture.effect.morph': 'Morphen',
+  'session.picture.effect.stir': 'Farbe verrühren',
+  'session.picture.effect.marble': 'Marmorieren',
+  'session.picture.effect.none': 'Gar nicht',
 
   /* ── Die Hör-Ansicht · Branch LISTEN-EXPERIMENTS ────────────────────────
      'Hören' als Substantivierung, weil die Ansicht ein Name braucht und kein
@@ -698,40 +710,10 @@ export const de: Messages = {
      der Ansicht pausiert das Stück. */
   'session.listen.immersiveTitle': 'Hören',
   'session.listen.immersiveClose': 'Hören beenden',
-  /* Die Bildunterschrift steht UNTER der Zahl und wiederholt sie nicht.
-     'Noch mindestens so lange' — 24 Zeichen gegen 25 im Englischen, also
-     unter dem Budget aus §5. */
-  'session.listen.immersiveCountdown': 'mindestens hören für diese Übung',
   /* Ben's own wording, 2026-10-11. Sagt, was das Drücken bringt, nicht in
      welchem Zustand man ist — ein Schalter namens *Musik* liest sich als
      Frage, ob es überhaupt welche gibt. */
   'session.listen.musicOff': 'Klänge stumm schalten',
-  /* Bens Wortlaut, 2026-10-07. Ersetzt `immersiveReady`, das nur eine Schwelle
-     meldete: dieser Satz sagt, was geschafft ist, und gibt den Rest des Stücks
-     als ANGEBOT zurück, nicht als Auflage.
-
-     Beide Zahlen als MM:SS, Bens Entscheidung — `{gate}` ist dieselbe Zahl,
-     die der Zähler darüber gerade heruntergezählt hat, und eine andere Einheit
-     an dieser Stelle läse sich als andere Zahl. Interpoliert, weil
-     `listen_gate_seconds` je Übung 60, 90 oder 180 ist. */
-  /* ── BOTH SHORTENED — Ben, 2026-10-12 ────────────────────────────────────
-     The praise is the sentence; everything after it was the screen explaining
-     itself. `, wenn du magst` invited a decision nobody is being asked to
-     make — the music is already playing — and the caption sits under a figure
-     in display type, where a second clause is read as a second instruction.
-
-     The slot stays: how much is left is the one fact this line carries that
-     the figure above it does not. */
-  'session.listen.immersiveDone': 'Super, dass du dich {gate} Minuten fokussiert hast. Die Musik läuft noch {remaining}.',
-  /* Das Stück kann schon zu Ende sein, wenn die Zeit abläuft. Kein
-     Gedankenstrich (Ben, 2026-10-07) — zwei Sätze statt einem. */
-  /* Nothing after the praise at all. `Die Musik ist zu Ende` is said by the
-     transport, which has turned into a replay control; `Wenn du magst, höre
-     sie noch einmal` is that control's label in prose. */
-  'session.listen.immersiveDoneEnded': 'Super, dass du dich {total} Minuten fokussiert hast.',
-  /* Bens Wortlaut. 'Counter' statt 'Zähler' ist seine Wahl und bleibt stehen;
-     §8 ist der Ort, an dem das zu diskutieren wäre. */
-  'session.listen.immersiveLocked': 'Fokussiere dich, bis der Counter abgelaufen ist. Dann geht’s weiter',
   /* ── Die drei Scroll-Ansichten · E.5b ───────────────────────────────────*/
   'session.listen.detailsAction': 'Über die Musik',
   'session.listen.warnText': 'Für diese Übung ist es besser, dich nicht von den Metadaten der Musik beeinflussen zu lassen.',

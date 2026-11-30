@@ -53,38 +53,33 @@
  */
 import * as React from 'react';
 import {
-  ButtonGroup, ContentList, Button, Countdown, Image, Message, MusicPlayer, Sheet, Switch,
-  TrackButton, useScrollSnap, useViewportFill,
+  ContentList, Button, IconButton, Message, MusicPlayer, RadioGroupText, Sheet, SheetPicture,
+  Switch, TrackButton, useScrollSnap, useViewportFill,
 } from '@musie/design-system';
-import type { ContentListItem, CountdownState, LightboxOrigin } from '@musie/design-system';
-import { ArrowDown, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import type { ContentListItem, LightboxOrigin } from '@musie/design-system';
+import {
+  ArrowDown, ArrowRight, Check, Info, Pause, Pencil, Play, RotateCcw, Volume2, VolumeX,
+} from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useLayers } from '../lib/layers';
 import { Markdown } from './Markdown';
 import { useT } from '../i18n/localeContext';
-import { isHelperRevealed, rememberHelperRevealed } from '../lib/questions';
 import type { SessionQuestion } from '../lib/useQuestion';
 import { useMix } from '../lib/mixer';
 import { revealTrack } from '../lib/reveal';
 import { markListened, savePlayed } from '../lib/session';
 import type { Card, Exercise, ListenAudio } from '../lib/content';
 import { contentImageUrl } from '../lib/assets';
-import { bodyOnly, headingOnly, parseMarkdown, plainText } from '../lib/markdown';
+import { leftClock } from '../lib/leftClock';
+import { parseMarkdown, plainText } from '../lib/markdown';
+import { PicturePlay } from '../picturePlay/PicturePlay';
+import {
+  EFFECTS, effectEntry, isEffectId, isPlayable, rememberEffect, tabEffect,
+} from '../picturePlay/effects';
+import type { EffectId } from '../picturePlay/effects';
 
 /** The simulated clock's tick. Four a second, so the countdown does not stutter. */
 const TICK_MS = 250;
-
-/**
- * The track's transport as a `Countdown` state, for the card's small clock.
- * The same reading TrackButton makes of the same three numbers: playing is
- * running, a head at the end is ended (it offers a restart), a head anywhere
- * else is paused, and a head at the start is unstarted.
- */
-function listenState(playing: boolean, position: number, duration: number): CountdownState {
-  if (playing) return 'running';
-  if (duration > 0 && position >= duration) return 'ended';
-  return position > 0 ? 'paused' : 'unstarted';
-}
 
 /**
  * The step's picture, as a bare path — the same shape and the same reason as
@@ -98,24 +93,6 @@ function listenState(playing: boolean, position: number, duration: number): Coun
  * column, no migration, no per-locale alt in the database.
  */
 const INFOGRAPHIC_SRC = '/assets/web/infographics/infographic-listen-and-see.webp';
-
-/**
- * M:SS inside a sentence — `clock` unpadded.
- *
- * The same split the design system makes in `MusicPlayer.tsx`: padding holds a
- * READOUT still as it crosses a minute, and prose has no column to hold. "1:30
- * Minuten" is how a minimum is said; "01:30 Minuten" is how a stopwatch says
- * it. Seconds stay padded, because 1:5 is not a time.
- */
-function spoken(seconds: number): string {
-  const whole = Math.max(0, Math.round(seconds));
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-}
-
-function clock(seconds: number): string {
-  const whole = Math.max(0, Math.round(seconds));
-  return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`;
-}
 
 /**
  * ── THE STEP'S TWO VIEWS, IN THE URL — Ben, 2026-10-07 ─────────────────────
@@ -375,7 +352,7 @@ export function SessionListen({
      on `mix` would re-create the callbacks below on every render — and one of
      them is held by the effect that pauses on leaving the sheet. */
   const {
-    play: playBoth, pause: pauseBoth, restart: restartBoth, seek: seekBoth,
+    play: playBoth, pause: pauseBoth, restart: restartBoth, seek: seekBoth, time: mixTime,
   } = mix;
 
   /**
@@ -421,56 +398,16 @@ export function SessionListen({
      decides. */
   const immersive = searchParams.has(FOCUS);
 
-  /* ── THE HELPER'S REVEAL, WHICH IS ALSO THE FIRST RUNG OF THE LADDER ────
-     ONE CONTROL, TWO PRESSES — Ben, 2026-10-12. It replaces both the `?` icon
-     button beside the question AND the thirty-second broccoli button under it.
-
-     Press once and the helper appears: that is *Hilf mir bitte*, and it is
-     available immediately, because there is no reason to make somebody wait
-     for help. Press again and the question is turned down.
-
-     THE LADDER IS THE GATE, which is why the thirty-second timer is gone
-     (it overturns D8/D9). The rejection does not exist until help has been
-     asked for and read, so nobody rejects a question they have not engaged
-     with — which is the whole thing the timer was buying, bought by the
-     shape of the control instead of by a clock.
-
-     `revealedFor` is this render's answer and `sessionStorage` is the durable
-     one — see `isHelperRevealed` in lib/questions.ts for why a disclosure
-     state is neither a column nor component state alone. Read on every
-     render, which is one `getItem`, so closing and reopening the sheet does
-     not put somebody back on the first rung.
-
-     KEYED BY QUESTION, so a swap collapses the helper and the button says
-     *Hilf mir bitte* again for the new one.
-
-     NO FOCUS MANAGEMENT ANY MORE. The `?` used to unmount itself on press and
-     focus had to be sent somewhere deliberately; this button stays mounted and
-     only changes its label, so focus never goes anywhere. The whole effect
-     that handled it is gone with it. */
-  const [revealedFor, setRevealedFor] = React.useState<string | null>(null);
-
-  const helperShown = question.id !== null
-    && (revealedFor === question.id || isHelperRevealed(sessionId, question.id));
-
-  const revealHelper = React.useCallback(() => {
-    if (question.id === null) return;
-    rememberHelperRevealed(sessionId, question.id);
-    setRevealedFor(question.id);
-  }, [question.id, sessionId]);
-
-  /* ── A NEW QUESTION ARRIVES COLLAPSED, ON THE FIRST RUNG ────────────────
-     Ben, 2026-10-12. `helperShown` already fails its id comparison when the
-     question changes, so a plain swap resets without this — measured. What it
-     covers is the one case where the incoming id can EQUAL the revealed one:
-     *Fragen zurücksetzen* puts every rejected question back in play, and the
-     one handed back may be the very question whose helper was last opened.
-
-     The hook clears the durable half (`forgetHelperRevealed`); this clears
-     the render's half. Both are needed because they are two different stores
-     of the same fact, and the whole point is that neither survives a new
-     question. */
-  React.useEffect(() => { setRevealedFor(null); }, [question.id]);
+  /* ── REFLECT, REACHABLE EARLY FROM THE OVERVIEW — Ben, 2026-11-30 ────────
+     Figma 375:9175: „Wenn der User (z. B. über das X) aus dem Fokus-Sheet in
+     die Übung zurückwechselt, ist dort der ‚Bereit zum Reflektieren‘-Button
+     als secondary Button“ — while the minimum still runs. Before the first
+     visit it stays locked: nothing has been listened to yet. Held for the
+     life of the step, like `listened`. */
+  const [visited, setVisited] = React.useState(immersive);
+  React.useEffect(() => {
+    if (immersive) setVisited(true);
+  }, [immersive]);
 
   /* THE ADDRESS SAYS WHICH VIEW, even when nobody chose one. Replace, not
      push: arriving is not a step the Back button should have to walk through.
@@ -528,17 +465,6 @@ export function SessionListen({
       ? Math.min(exercise.listenGateSeconds, duration)
       : exercise.listenGateSeconds;
   const met = listened || Math.floor(position) >= gate;
-  /* WHAT THE LISTENING VIEW COUNTS DOWN. The same number the stage's locked CTA
-     interpolates, hoisted because two controls now read it. `Math.floor` on the
-     position rather than `Math.round`, so the figure only reaches 00:00 at the
-     moment `met` flips — a rounded one shows 00:00 for half a second while the
-     way on is still disabled, which reads as a stuck button. */
-  const remaining = Math.max(0, gate - Math.floor(position));
-  /* WHAT IS LEFT OF THE TRACK, which is a different number from the one above:
-     the counter counts the EXERCISE's minimum down, and this is the recording.
-     They are only the same when the gate is the whole piece. */
-  const trackLeft = Math.max(0, duration - Math.floor(position));
-
   /* Latch the gate upward, in an effect rather than in the handlers: three
      different things move the position — the element, the clock and the reset
      — and the rule is about the position, not about who moved it. */
@@ -979,35 +905,6 @@ export function SessionListen({
   );
 
   /**
-   * ── WHAT THE SHEET SAYS ONCE THE MINIMUM IS DONE — Ben, 2026-10-07 ──────
-   *
-   * Two sentences: what was achieved, and the rest of the track offered back
-   * rather than required. BOTH FIGURES ARE MM:SS, Ben's call — the gate is the
-   * same number the counter above has just finished counting, so saying it
-   * here in a different unit would read as a different number.
-   *
-   * `{gate}` IS INTERPOLATED AND NEVER WRITTEN OUT. It is
-   * `exercises.listen_gate_seconds` and it varies: 90 for the two built
-   * exercises, 60 and 180 for the three that are not. A hardcoded "90 Sekunden"
-   * is correct today and silently wrong the first time somebody opens Sound
-   * Journey.
-   *
-   * AND THE TRACK CAN ALREADY BE OVER. A recording shorter than the gate is
-   * capped to its own length, and the scrubber in the details view can be
-   * dragged to the end — so "carry on for another 00:00" is a real state and
-   * not a hypothetical. The second sentence then says so and points at the
-   * replay the transport is already offering.
-   */
-  /* THE ENDED SENTENCE NAMES THE WHOLE TRACK, not the minimum (Ben,
-     2026-10-09). It used to congratulate you for `{gate}` however far you had
-     actually gone — so somebody who heard a four-minute recording end was told
-     they had stayed with it for ninety seconds. If the track is over, what was
-     heard is the track, and `{total}` is that. */
-  const doneText = trackLeft <= 0
-    ? t('session.listen.immersiveDoneEnded', { total: spoken(duration > 0 ? duration : gate) })
-    : t('session.listen.immersiveDone', { gate: spoken(gate), remaining: spoken(trackLeft) });
-
-  /**
    * THE DETAILS VIEW'S FACTS, and the order is the answer first.
    *
    * The track's own name is NOT here: the player above states it, and saying
@@ -1046,187 +943,285 @@ export function SessionListen({
   ];
 
   /**
-   * ── THE FOCUS SHEET'S THREE SLOTS — 2026-10-14 ───────────────────────────
+   * ── ONE SET OF WORDS, ON THE OVERVIEW AND IN THE SHEET — Ben, 2026-11-30 ─
+   * „Lass uns auch vereinfachen: immer dieselbe Frage/Instruction bei
+   * listen?overview und listen?focus.“ The step's `listen_md`, whole, and —
+   * where the exercise rotates questions — this run's question under it.
+   * Until now the overview drew the instruction and the sheet the question,
+   * which split one `listen_md` two ways (`headingOnly` / `bodyOnly`).
    *
-   * The sheet below is `Sheet`, not a `Lightbox` with a hand-built column in
-   * it. Ben, after walking both: the header and the way on have to sit in the
-   * same place whether the sheet is this one or the card walk, *"the position
-   * of these elements must not change in the different modes"* — and two
-   * screens arranging the same frame cannot promise that, however carefully
-   * each is written. One component owns the three rows now.
-   *
-   * They are hoisted out of the return rather than written inline, because a
-   * hundred lines of commented JSX inside a prop is a hundred lines nobody
-   * will read. Nothing moved inside them.
+   * THE ROTATION HAPPENS ON THE OVERVIEW ONLY (Ben, the same day: „Die
+   * Fragen-Rotation passiert bitte immer auf listen?overview“), with the one
+   * control that turns a question down. The sheet says the question and offers
+   * nothing about it. „Hilf mir bitte“ is gone — „hat niemand geklickt“ — and
+   * with it the ladder's first rung: turning a question down is one press now.
    */
-  const focusHeader = (
+  const questionText = question.text?.listen ?? null;
+
+  const listenWords = (
     <>
-            {/* THE QUESTION ALONE — `bodyOnly`, the mirror of the stage's
-                `headingOnly`, since 2026-10-07.
-
-                Between them the two states split one `listen_md`: the stage
-                shows the INSTRUCTION, because nothing has been listened to yet
-                and a question about what you are hearing has nothing to be
-                asked about; the sheet shows the QUESTION, because the track is
-                playing and that is the thing to hold.
-
-                IT USED TO SHOW BOTH, run together into one heading. The
-                instruction has already been read on the stage, and saying it
-                again here in display type made the question the smaller half
-                of its own screen. */}
-            {/* ── THE QUESTION, AND THE TWO THINGS BESIDE IT ─────────────
-                The question is no longer the exercise's: five of them rotate,
-                and which one this run got is `sessions.listening_question_id`
-                (`lib/useQuestion.ts`). `bodyOnly(listen_md)` is the FALLBACK,
-                for the three exercises with no set — their screens are
-                untouched by all of this.
-
-                RENDERED AS `## …` RATHER THAN AS A BARE <h2>, so it goes
-                through the same renderer the column did: the question is
-                Markdown (D5), and the sheet's typography is already keyed to
-                `.musie-immersive__lead .musie-md h2` — including the float
-                that steps the first line around the Lightbox's close control.
-                A hand-rolled heading would need both rules copied. */}
-            <div className="musie-immersive__lead">
-              {question.text === null ? (
-                <Markdown md={exercise.listenMd} arrange={bodyOnly} />
-              ) : (
-                <>
-                  {/* THE QUESTION, PLAIN. The `?` that used to sit beside it is
-                      gone — the control moved down into the action row and
-                      became *Hilf mir bitte* (Ben, 2026-10-12), which also
-                      retires `.musie-question__headrow` and the whole business
-                      of keeping a control out of the Lightbox's close corner. */}
-                  <Markdown md={`## ${question.text.listen}`} />
-
-                  {/* ── THE HELP, AT THE QUESTION'S OWN SIZE ────────────────
-                      `--type-heading-md-*`, the same token the question above
-                      it uses — Ben's correction, 2026-10-12. It was `body-sm`
-                      on the reading that a helper line is a caption (L8); it
-                      is not. It is the thing somebody who is stuck actually
-                      reads, in place of the question, so it is typeset as the
-                      question.
-
-                      Muted ink is what keeps the hierarchy once the scale
-                      stops doing it. */}
-                  {helperShown && (
-                    <p className="musie-question__helper">{question.text.helper}</p>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* ── THE LADDER, UNDER THE TEXT — Ben, 2026-10-12 ───────────
-                It sat beside the way on for a day. Under the question is where
-                it belongs: it is about THIS QUESTION, and a control that acts
-                on the thing above it should not be in the row that leaves the
-                step.
-
-                `size="min"` — the S rung, and the quiet one. Beside the way on
-                it had to hold its own against a primary; under the question it
-                is an aside, and an aside at the same weight as the heading's
-                own actions would read as a second instruction.
-
-                THREE STATES, AND `canSwap` IS READ FIRST, because at the dead
-                end there is no question to ask for help with — offering help
-                would be offering nothing.
-
-                  not revealed   → Hilf mir bitte              (enabled)
-                  revealed       → Die Frage funktioniert …    (enabled)
-                  nothing left   → Keine weitere Frage übrig   (disabled)   */}
-            {question.rotates && (question.id !== null || question.exhausted) && (
-              <div className="musie-question__swap">
-                <Button
-                  variant="outline"
-                  size="min"
-                  wrap
-                  disabled={!question.canSwap}
-                  onClick={helperShown ? question.reject : revealHelper}
-                >
-                  {!question.canSwap
-                    ? t('session.listen.questionExhausted')
-                    : helperShown
-                      ? t('session.listen.questionReroll')
-                      : t('session.listen.questionHelp')}
-                </Button>
-
-                {/* The way out of the dead end, and only there (D16). */}
-                {!question.canSwap && (
-                  <Button
-                    variant="outline"
-                    size="min"
-                    wrap
-                    leadingIcon={RotateCcw}
-                    onClick={question.reset}
-                  >
-                    {t('session.listen.questionReset')}
-                  </Button>
-                )}
-              </div>
-            )}
-
+      <Markdown md={exercise.listenMd} />
+      {questionText !== null && <p className="musie-listen__question">{questionText}</p>}
     </>
   );
 
-  const focusFoot = (
-            <ButtonGroup align="end" stacked="hug" relation="molecule">
-              {/* ── A WAY PAST THE OPENING — Ben, 2026-10-13 ─────────────
-                  User testing: the Klangreise spends ninety-five seconds
-                  arriving before the piece begins. First time through that IS
-                  the exercise; fourth time it is a minute and a half of
-                  something already known, and the focus sheet's transport has
-                  no scrubber to get past it with — by design, since the
-                  scrubber lives two views down on the stage.
+  /* THREE STATES, `canSwap` read first: at the dead end there is no question
+     to turn down, only the way back to the start of the round (D16). */
+  const questionRow = question.rotates && (question.id !== null || question.exhausted) ? (
+    <div className="musie-question__swap">
+      <Button
+        variant="outline"
+        size="min"
+        wrap
+        disabled={!question.canSwap}
+        onClick={question.reject}
+      >
+        {question.canSwap ? t('session.listen.questionReroll') : t('session.listen.questionExhausted')}
+      </Button>
+      {!question.canSwap && (
+        <Button variant="outline" size="min" wrap leadingIcon={RotateCcw} onClick={question.reset}>
+          {t('session.listen.questionReset')}
+        </Button>
+      )}
+    </div>
+  ) : null;
 
-                  OUTLINE, not secondary: this sits on the immersive sheet's
-                  own tinted surface, which is the case `Button`'s docblock
-                  names for the transparent rung. `secondary` would paint
-                  `--surface-raised` onto a panel that is not the page.
+  /**
+   * ── THE FOCUS SHEET — Ben, 2026-11-30 ────────────────────────────────────
+   * From the experiment /experiments/focus-sheet/ (Figma page 30, 375:9175),
+   * on the design system's `Sheet`:
+   *
+   *   · WITH A CARD ON SCREEN (digital mode): the card, cropped to the
+   *     window's shape, with an effect to play with on it; the words behind
+   *     „Was sollte ich machen?“, sliding up from below.
+   *   · OTHERWISE (every listening exercise, and a card in the hand): the
+   *     words themselves in the frame, large — and under them, „direkt unter
+   *     dem Text“, the two controls this step keeps: skip the intro, and mute
+   *     the sounds. No scrubber, no clock figure: the bar over the frame's top
+   *     edge is the clock, and tapping it says what is left.
+   *
+   * THE WAY ON (Ben's comments on 375:9175): while the minimum runs,
+   * „Bereit zum Reflektieren?“ is a SECONDARY inside the open instruction —
+   * or in the row where there is no instruction to open; once it is met it is
+   * the row's PRIMARY with an arrow, and the instruction's toggle becomes an
+   * info icon beside the play button. The gate stays soft, as it always was.
+   */
+  const pictureSrc = digital && card !== null && card.imageUrl !== null && card.imageUrl !== ''
+    ? contentImageUrl(card.imageUrl)
+    : null;
+  const pictureAlt = card === null ? '' : card.imageAlt ?? t('session.cards.fallbackAlt', { code: card.code });
 
-                  LEADING THE GROUP, which is the slot the mute switch holds on
-                  the Bodyscan — same `relation="molecule"` gap, and the two
-                  can never appear together: the switch needs a guidance-only
-                  stem and the Klangreise will never have one ("the music IS
-                  that exercise"), while the Bodyscan's guidance starts
-                  immediately and its `intro_until` is null.
+  const [instructionOpen, setInstructionOpen] = React.useState(false);
 
-                  IT GOES AWAY ONCE IT IS BEHIND YOU. `seek` clamps but does
-                  not care about direction, so a button still offering to skip
-                  an intro at 06:00 would quietly rewind nine minutes of
-                  somebody's exercise. Rendered away rather than disabled, for
-                  the reason the switch is: a disabled control advertises
-                  something that is not coming back.
+  /* THE BAR, read every frame: the sounding element's own clock where there is
+     one (four `timeupdate`s a second made it step), the simulated one where
+     there is not. Full once the minimum is met, whatever the position says —
+     a restart after the gate does not take the gate back. */
+  const positionRef = React.useRef(position);
+  positionRef.current = position;
+  const gateRef = React.useRef(gate);
+  gateRef.current = gate;
+  const metRef = React.useRef(met);
+  metRef.current = met;
+  const readProgress = React.useCallback(() => {
+    const live = simulatedRef.current ? null : mixTime();
+    const at = live ?? positionRef.current;
+    const floor = gateRef.current;
+    const done = metRef.current || floor <= 0;
+    return {
+      share: done ? 1 : at / floor,
+      text: t('session.focus.remaining', { time: leftClock(done ? 0 : floor - at) }),
+    };
+  }, [mixTime, t]);
 
-                  IT DOES NOT PRESS PLAY. Entering the sheet already started
-                  the track (`enterImmersive`), so there is nothing to start —
-                  and a control that both seeks and plays is two controls. */}
-              {introUntil !== null && position < introUntil && (
-                <Button variant="outline" onClick={() => seek(introUntil)}>
-                  {t('session.listen.skipIntro')}
-                </Button>
-              )}
+  /* ── PLAYING WITH THE PICTURE ─────────────────────────────────────────────
+     One effect per TAB, drawn at random among the four and never „Gar nicht“;
+     a choice in the pen's menu holds until the tab closes (`effects.ts`). The
+     menu replaces the picture while it is open, and the X waits for it. */
+  const [effect, setEffect] = React.useState<EffectId>(() => tabEffect());
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const [touched, setTouched] = React.useState(false);
+  const [resetSignal, setResetSignal] = React.useState(0);
+  const [unsupported, setUnsupported] = React.useState(false);
+  const settleRef = React.useRef<number | undefined>(undefined);
 
-              {mix.hasVoiceOnly && !simulated && (
-                <Switch
-                  label={t('session.listen.musicOff')}
-                  checked={musicMuted}
-                  onCheckedChange={setMusicMuted}
-                  onGlyph={VolumeX}
-                  offGlyph={Volume2}
-                />
-              )}
-              <Button
-                variant={met ? 'primary' : 'secondary'}
-                disabled={!met}
-                wrap
-                onClick={onAdvance}
-              >
-                {met
-                  ? t('session.listen.start')
-                  : t('session.listen.immersiveLocked')}
-              </Button>
-            </ButtonGroup>
+  /* A new effect starts untouched; the reset shows once the picture has been
+     touched, and goes again once an effect that heals by itself has had the
+     time to. */
+  React.useEffect(() => {
+    setTouched(false);
+    return () => window.clearTimeout(settleRef.current);
+  }, [effect]);
+  const onPictureTouch = React.useCallback(() => {
+    window.clearTimeout(settleRef.current);
+    setTouched(true);
+  }, []);
+  const onPictureRelease = React.useCallback(() => {
+    const settle = effectEntry(effect).settleMs;
+    if (settle !== null) settleRef.current = window.setTimeout(() => setTouched(false), settle);
+  }, [effect]);
+  const onPictureUnsupported = React.useCallback(() => setUnsupported(true), []);
+
+  const effectOptions = EFFECTS.map((entry) => ({ value: entry.id, label: t(entry.labelKey) }));
+
+  const chooseEffect = (value: string) => {
+    if (!isEffectId(value) || value === effect) return;
+    rememberEffect(value);
+    setEffect(value);
+  };
+
+  /* Leaving the sheet closes the menu, so it never greets a return. */
+  React.useEffect(() => {
+    if (!immersive) setMenuOpen(false);
+  }, [immersive]);
+
+  const pictureMedia = pictureSrc === null ? undefined : {
+    layer: (
+      <>
+        <SheetPicture src={pictureSrc} alt={pictureAlt} />
+        {isPlayable(effect) && !unsupported && (
+          <PicturePlay
+            /* A new effect is a new canvas: a WebGL context, once lost, is
+               the one `getContext` hands back. */
+            key={effect}
+            effect={effect}
+            src={pictureSrc}
+            label={t('session.picture.canvas', { name: t(effectEntry(effect).labelKey) })}
+            resetSignal={resetSignal}
+            onTouch={onPictureTouch}
+            onRelease={onPictureRelease}
+            onUnsupported={onPictureUnsupported}
+          />
+        )}
+      </>
+    ),
+    overlay: unsupported ? undefined : (
+      <>
+        {/* „The context (label & radio group) menu replaces the image.“ */}
+        {menuOpen && (
+          <div id="musie-picture-effects" className="musie-focus__menu">
+            <RadioGroupText
+              name="musie-picture-effect"
+              legend={t('session.picture.legend')}
+              options={effectOptions}
+              value={effect}
+              onValueChange={chooseEffect}
+              onOptionActivate={() => setMenuOpen(false)}
+              emptyLabel={t('content.empty')}
+            />
+          </div>
+        )}
+        {/* Bottom right: the reset above the pen; the pen always there, a
+            check while its menu is open. */}
+        <div className="musie-focus__corner">
+          {touched && !menuOpen && isPlayable(effect) && (
+            <IconButton
+              glyph={RotateCcw}
+              label={t('session.picture.reset')}
+              tooltip={false}
+              onClick={() => {
+                setResetSignal((n) => n + 1);
+                setTouched(false);
+              }}
+            />
+          )}
+          <IconButton
+            glyph={menuOpen ? Check : Pencil}
+            label={menuOpen ? t('session.picture.chooseClose') : t('session.picture.choose')}
+            tooltip={false}
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? 'musie-picture-effects' : undefined}
+            onClick={() => setMenuOpen((open) => !open)}
+          />
+        </div>
+      </>
+    ),
+  };
+
+  const ended = duration > 0 && position >= duration;
+  const transport = (
+    <IconButton
+      glyph={ended ? RotateCcw : playing ? Pause : Play}
+      label={ended
+        ? t('session.listen.restart')
+        : playing ? t('session.listen.pause') : t('session.listen.play')}
+      tooltip={false}
+      onClick={toggle}
+    />
   );
+
+  const toggleInstruction = () => setInstructionOpen((open) => !open);
+  const instructionLabel = instructionOpen
+    ? t('session.focus.instructionHide')
+    : t('session.focus.instructionShow');
+
+  const reflectEarly = (
+    <Button variant="secondary" size="min" wrap onClick={onAdvance}>
+      {t('session.focus.reflect')}
+    </Button>
+  );
+
+  const focusLead = (
+    <>
+      {transport}
+      {met && pictureMedia !== undefined && (
+        <IconButton
+          glyph={Info}
+          label={instructionLabel}
+          tooltip={false}
+          aria-expanded={instructionOpen}
+          onClick={toggleInstruction}
+        />
+      )}
+    </>
+  );
+
+  const focusFoot = met ? (
+    <Button variant="primary" size="min" wrap leadingIcon={ArrowRight} onClick={onAdvance}>
+      {t('session.focus.reflect')}
+    </Button>
+  ) : pictureMedia !== undefined ? (
+    <Button
+      variant="ghost"
+      size="min"
+      wrap
+      leadingIcon={Info}
+      aria-expanded={instructionOpen}
+      onClick={toggleInstruction}
+    >
+      {instructionLabel}
+    </Button>
+  ) : reflectEarly;
+
+  /* ── SKIP THE INTRO, AND MUTE THE SOUNDS — „direkt unter dem Text“ ──────
+     Ben, 2026-11-30, for the listening exercises: the two controls stay.
+
+     SKIP: only where the cut names a mark (`exercise_cuts.intro_until`), and
+     only while it is still ahead — `seek` does not care about direction, so a
+     button still offering to skip at 06:00 would rewind nine minutes. It does
+     not press play: entering the sheet already did.
+
+     MUTE: only where a guidance-only cut exists (the Bodyscan). It hands over
+     to the same recording without its music at the same moment; off, the mix
+     plays. `VolumeX` / `Volume2` say WHAT is switching. */
+  const listenControls = (introUntil !== null && position < introUntil) || (mix.hasVoiceOnly && !simulated) ? (
+    <div className="musie-focus__controls">
+      {introUntil !== null && position < introUntil && (
+        <Button variant="outline" size="min" onClick={() => seek(introUntil)}>
+          {t('session.listen.skipIntro')}
+        </Button>
+      )}
+      {mix.hasVoiceOnly && !simulated && (
+        <Switch
+          label={t('session.listen.musicOff')}
+          checked={musicMuted}
+          onCheckedChange={setMusicMuted}
+          onGlyph={VolumeX}
+          offGlyph={Volume2}
+        />
+      )}
+    </div>
+  ) : null;
 
   return (
     <>
@@ -1266,7 +1261,8 @@ export function SessionListen({
           where it is the headline. It is withheld here on purpose: on the
           stage nothing has been listened to yet, so a question about what you
           are hearing has nothing to be asked about. */}
-      <Markdown md={exercise.listenMd} arrange={headingOnly} />
+      {listenWords}
+      {questionRow}
 
       {/* ── THE PICTURE, BETWEEN THE WORDS AND THE CONTROLS — Ben, 2026-10-07 ─
           A card in one hand and the phone playing on the table: the whole
@@ -1412,11 +1408,11 @@ export function SessionListen({
       <div>
         <Button
           variant={met ? 'primary' : 'secondary'}
-          disabled={!met}
+          disabled={!met && !visited}
           wrap
           onClick={onAdvance}
         >
-          {met ? t('session.listen.start') : t('session.listen.startLocked')}
+          {met || visited ? t('session.focus.reflect') : t('session.listen.startLocked')}
         </Button>
       </div>
 
@@ -1471,12 +1467,12 @@ export function SessionListen({
             control re-creates the exact split that was removed" — and there is
             never more than one primary in this row.
 
-            `session.listen.start` is the stage's own forward word, said here
-            rather than invented again: one offer, one sentence, two places. */}
+            `session.focus.reflect` is the step's one forward word since
+            2026-11-30, said here rather than invented again. */}
         <div className="musie-listen__warn-actions">
           {met ? (
             <Button variant="primary" onClick={onAdvance}>
-              {t('session.listen.start')}
+              {t('session.focus.reflect')}
             </Button>
           ) : (
             <Button variant="primary" onClick={scrollToTop}>
@@ -1633,219 +1629,48 @@ export function SessionListen({
           focus to the element it came from. The Lightbox's own docblock calls
           that fallback "lucky" rather than guaranteed — it is guaranteed here
           precisely because the stage is still there, inert, under the sheet. */}
+      {/* ══ THE LISTENING VIEW ═════════════════════════════════════════════
+          A sibling of the three views, portaled out of here anyway: they are
+          places you can be in the step; this is the step's one task with
+          everything else taken off the screen for the length of it.
+
+          MOUNTED WITH `audio !== null` AND NOT WITH `immersive`, so the
+          sheet has a first frame to animate from. `title` is the dialog's
+          NAME (4.1.2) and is never drawn. No `finalFocus`: the transport that
+          opened it is still mounted behind the sheet, and focus returns to
+          it. */}
       {audio !== null && (
         <Sheet
           open={immersive}
           onOpenChange={(next) => {
-            if (!next) leaveImmersive();
+            if (next) return;
+            /* Escape closes the effect menu first, then the sheet. */
+            if (menuOpen) {
+              setMenuOpen(false);
+              return;
+            }
+            leaveImmersive();
           }}
           title={t('session.listen.immersiveTitle')}
           closeLabel={t('session.listen.immersiveClose')}
+          closeDisabled={menuOpen}
           origin={origin}
-          header={focusHeader}
+          progress={{ label: t('session.focus.progress'), read: readProgress }}
+          media={pictureMedia}
+          lead={focusLead}
           foot={focusFoot}
+          instruction={pictureMedia === undefined ? undefined : {
+            open: instructionOpen,
+            text: <div className="musie-focus__words">{listenWords}</div>,
+            action: met ? undefined : reflectEarly,
+          }}
         >
-          {/* THE MIDDLE ROW. Two things at most — the card and the clock — and
-              the sheet gives this box exactly what is left between the header
-              and the foot, so what happens here cannot move either of them. */}
-          <div className="musie-immersive__body">
-            {/* ── THE MINIMUM, AS THE LARGEST THING ON THE SHEET ──────────
-                `role="timer"` rather than a live region, and the two are
-                opposites: a timer's implicit `aria-live` is OFF, so the figure
-                is there to be read when somebody asks for it and is not
-                announced four times a second over the track it is counting.
-
-                THE CAPTION CARRIES THE MEANING, because the figure cannot. A
-                number alone on a listening screen reads as how long is LEFT;
-                what this is, is how much longer is the floor. So the caption
-                says so, and says the other thing once the floor is reached —
-                which is also the only announcement here, and it happens once.
-
-                The figure stops at 00:00 and does not go on to count the rest
-                of the track. It is one number with one meaning: a second
-                meaning arriving when the gate opened would be a worse clock
-                than no clock. */}
-            {/* ── THE COUNTDOWN, AND THE TRANSPORT BESIDE IT ─────────────
-                One row: the figure, then the control, to its right — Ben,
-                2026-10-07. The transport used to stand at the foot of the
-                sheet with the way on; it belongs with the thing it moves.
-
-                THE FIGURE GOES QUIET AT 00:00. It has finished its job, and a
-                figure still shouting 00:00 in display type keeps the eye on a
-                number that has stopped meaning anything. Muted, not removed:
-                the layout holds, and what it says is now a RESULT rather than
-                a demand. `data-done` rather than a second class, because it is
-                a state of this element and not a different element. */}
-            {/* ── THE CARD, WHILE THE MUSIC PLAYS — section 8.2 ─────────────
-                The exercise's own instruction is *Höre bewusst zu, und schau
-                dir die Karte an*. On paper the card is in your hand; here it
-                has to be on the screen that replaced everything else, or the
-                second half of the sentence has nothing to point at.
-
-                A FOURTH CHILD of the column, between the question and the
-                clock, which is where the wireframe puts it on both layouts —
-                the stylesheet turns the middle into a two-column row once
-                there is width for one, so the same three elements read as
-                "picture beside transport" on a desktop and as a stack on a
-                phone.
-
-                ONLY IN DIGITAL MODE AND ONLY WITH A CARD. A paper run would be
-                shown a picture of the card it is already holding, which is the
-                infographic's mistake in reverse. */}
-            {digital && card !== null && (
-              <Image
-                className="musie-immersive__card"
-                src={contentImageUrl(card.imageUrl ?? '')}
-                alt={card.imageAlt ?? t('session.cards.fallbackAlt', { code: card.code })}
-                width={1200}
-                height={849}
-                /* The reading measure, so the picture does not become a poster
-                   on a wide window. The block cap and the alignment are the
-                   step's own and stay in `shell.css`. */
-                maxWidth="var(--measure-body)"
-                decoding="async"
-              />
-            )}
-
-            {/* ── WITH A CARD, THE MARIMBA'S SMALL CLOCK — Ben, 2026-11-19 ──
-                „Nimm hier den kleineren Counter wie bei Marimba“: the system's
-                `Countdown` at `compact`, one row in heading-md, so the card is
-                the large thing on the screen. The figure, the transport and
-                the sentence are the same three as below, driven by the same
-                track. The caption shows from 760px only, as on the marimba;
-                below that the locked way on says what the figure means.
-                `announcement=""`, because this clock never spoke before and a
-                new voice is not part of the change.
-
-                WITHOUT A CARD (every other listening exercise) the large clock
-                below stays as it was. */}
-            {digital && card !== null ? (
-              <Countdown
-                className="musie-immersive__clock"
-                size="compact"
-                remainingSeconds={remaining}
-                state={listenState(playing, position, duration)}
-                onToggle={toggle}
-                caption={met ? doneText : t('session.listen.immersiveCountdown')}
-                trackLabel={t('session.listen.track')}
-                playLabel={t('session.listen.play')}
-                pauseLabel={t('session.listen.pause')}
-                restartLabel={t('session.listen.restart')}
-                announcement=""
-              />
-            ) : (
-            <div className="musie-immersive__clock">
-              <div className="musie-immersive__meter">
-                <p
-                  className="musie-immersive__time"
-                  role="timer"
-                  data-done={met ? 'true' : undefined}
-                >
-                  {clock(remaining)}
-                </p>
-
-                {/* THE `min` RUNG, so it stands exactly as high as a `min` CTA
-                    — 36px by the same construction, not by a copied number.
-                    Beside a 40–64px figure it is the quiet half of the row,
-                    which is right: the figure is what is being read and this
-                    is what interrupts it.
-
-                    GHOST AND NO READOUT, as before. The sheet is already
-                    counting, larger and for a different reason, and the
-                    track's own remainder is said once the minimum is done, in
-                    a sentence. */}
-                <TrackButton
-                  label={t('session.listen.track')}
-                  duration={duration}
-                  position={position}
-                  playing={playing}
-                  variant="ghost"
-                  size="min"
-                  hideTimer
-                  onTogglePlay={toggle}
-                  onRestart={toggle}
-                  playLabel={t('session.listen.play')}
-                  pauseLabel={t('session.listen.pause')}
-                  restartLabel={t('session.listen.restart')}
-                />
-              </div>
-
-              <p className="musie-immersive__caption">
-                {met ? doneText : t('session.listen.immersiveCountdown')}
-              </p>
+          {pictureMedia === undefined && (
+            <div className="musie-focus__text">
+              {listenWords}
+              {listenControls}
             </div>
-            )}
-
-            {/* ── THE WAY ON, AT THE TRAILING EDGE — Ben, 2026-10-07 ──────
-                Right-aligned, and alone in its row until the switch joined it.
-                The alignment is the ROW's, not the button's:
-                `Button.align` moves the LABEL inside the control, which is
-                a different thing and would leave the box where it was.
-
-                Gated by the same latch as the stage's — `met`, which still
-                reads POSITION and still does not ask who moved it, so the
-                scrubber in the details view opens this button too.
-
-                IT DOES NOT REPEAT THE COUNTDOWN. `startLocked` out on the
-                stage interpolates the figure because the stage has nowhere
-                else to say it; here the figure is the largest thing on the
-                screen, and saying it twice is how a number stops being read.
-                So the locked label says what to do instead.
-
-                `onAdvance` NAVIGATES, and the step it navigates to has no view
-                parameter — so the sheet closes because the address it was
-                reading is gone. Closing it first as well would push a second
-                history entry between the two. */}
-            {/* ── THE SYSTEM'S GROUP, NOT A ROW OF THIS SCREEN'S OWN ─────
-                `.musie-immersive__actions` was an app pattern with its own
-                wrap and its own media query, and `ButtonGroup` is the
-                component for exactly this (rule 1). TWO things it could not do
-                arrived the same day from two branches, and both went INTO the
-                component rather than being reimplemented here — the call
-                `Button` made with `align`:
-
-                `stacked="hug"` keeps the group TRAILING once it stacks instead
-                of turning it into two full-width rows, and is what stops a
-                long German label stretching across a phone.
-
-                `relation="molecule"` is the DISTANCE between the two controls,
-                Ben's --space-gap-stack (2026-10-12). A switch and a way
-                forward are not alternatives to each other, which is the case
-                L6's control pair does not cover — and the gap is the
-                component's even though only this screen knows what the row
-                holds.
-
-                ── AND THE SWITCH SITS LEFT OF THE WAY ON ──────────────────
-                Ben, 2026-10-12. It was under the counter and its caption until
-                then; in the row it reads as one of the two things you can do
-                from here rather than as a note about the countdown. LEFT
-                because the CTA is where the step ends: the quiet choice comes
-                first in reading order, and the way forward stays at the
-                trailing edge where it has been since 2026-10-07.
-
-                OFF BY DEFAULT: the mix plays. On, the app hands over to the
-                same recording without its music — the position is read off the
-                playing element and written to the other one, so at 00:31 you
-                are still at 00:31 exactly. The two files are the same length
-                by construction, which is what makes that true rather than
-                approximately true.
-
-                ONLY WHERE THERE IS A GUIDANCE-ONLY CUT, and for Klangreise
-                there never will be: it "makes no sense with one of the stems
-                muted, so there is no adaptation possible" (Ben, 2026-10-12).
-                The music IS that exercise. A card exercise and the simulated
-                clock have one file for their own reasons.
-
-                So the control is RENDERED AWAY rather than disabled, and the
-                group then holds the CTA alone — which is the row it was while
-                the question's ladder lived here, and the shape `stacked="hug"`
-                was added for. A disabled switch would advertise a feature that
-                is not coming.
-
-                `VolumeX` / `Volume2` because `Switch`'s own docblock names that
-                pair as the case where the glyph should say WHAT is switching
-                rather than merely that something is. */}
-          </div>
+          )}
         </Sheet>
       )}
     </>

@@ -437,3 +437,41 @@ the pages down for a reason belonging to a different variant.
 `Chip`'s remove control is an **eraser**, not an ×. An × means *close* almost
 everywhere else here — the Lightbox corner, the Toast dismiss — and both of
 those put something away without changing it. This one deletes a row.
+
+
+## What arrived on 2026-11-30, with the focus sheet
+
+From the experiment `/experiments/focus-sheet/` (Figma Layer 1 file, page 30),
+for every consumer at once (Ben: „alle die neue Variante“).
+
+| | |
+|---|---|
+| **`Sheet`** · the focus-sheet layout | a head row over the frame (`progress`, then its own X), one foot row (`lead` · `foot`), and an `instruction` that slides up from below the screen |
+| **`Sheet`** · `media` / page `media` | the frame becomes a CARD in the window's shape — taller than wide: the whole height, at most 9:16; wider: 16:9 — with `--radius-media` corners |
+| **`SheetPicture`** | new. A card sheet's picture, filling the card (cover) |
+| **`ProgressBar`** | new. A bar drawn every animation frame from `read()`; hover or tap shows the value in the Slider's pill |
+| **`Lightbox`** · `hideClose` | for a caller that draws its own X (Sheet) |
+| tokens (G9) | `--radius-media` 32 px; `--progress-track` / `-fill` and their `-on-media` pair |
+
+### The card is masked, never resized
+
+A picture in a card sheet can be **played with** (the app's `picturePlay/`
+effects run on a canvas over it). A canvas that changes size starts its effect
+over, so the card's size is measured from the sheet **less the foot's row**,
+not less the instruction. Opening the instruction shrinks the frame; the layer
+inside keeps the card's full height and is cut off from below. `media.layer`
+is that layer, and `media.overlay` lies over the card **as visible**, so a
+control in its corner moves up with the card's edge.
+
+### The X is the Sheet's own now
+
+Lightbox's X sits in the popup's corner. On a 16:9 card centred in a wide
+window, that corner is outside the card, so the Sheet draws its own X in its
+head row and asks Lightbox for none. Escape still closes the sheet.
+`closeDisabled` exists because the listen sheet's effect menu covers the
+picture and the X waits for it.
+
+### `density` is gone
+
+The focus-sheet layout puts the head and the foot as close to the edges as
+`compact` did, so the marimba no longer needs a variant of its own.

@@ -125,6 +125,12 @@ export interface Mix {
   pause: () => void;
   restart: () => void;
   seek: (seconds: number) => void;
+  /**
+   * The position across the laps NOW, read off the sounding element — for a
+   * bar drawn every animation frame (the focus sheet's, 2026-11-30), which
+   * `onTime`'s four reports a second made step. Null with nothing loaded.
+   */
+  time: () => number | null;
 }
 
 export function useMix({
@@ -339,6 +345,12 @@ export function useMix({
 
   const restart = React.useCallback(() => { seek(0); }, [seek]);
 
+  const time = React.useCallback((): number | null => {
+    const element = active.current;
+    if (element === null) return null;
+    return lap.current * lapLength.current + element.currentTime;
+  }, []);
+
   return {
     resolving: mixedSrc !== null && (loading || urls === null),
     playable: mixedUrl !== null,
@@ -347,6 +359,7 @@ export function useMix({
     pause,
     restart,
     seek,
+    time,
   };
 }
 

@@ -100,6 +100,12 @@ export type ButtonVariant =
  * `calc(var(--target-comfort) * 2)` — "two comfort rows, derived, not picked" —
  * and two further rules in `musy-components.css` use it directly. Deleting the
  * variant would be three CSS rules, never the token.
+ *
+ * ── `primary` AT `min`: ONE EXCEPTION — Ben, 2026-11-30 ──────────────────
+ * A primary is a page's main way on and takes the primary rung. The one place
+ * it may be `min` is beside an instrument or a picture — the focus sheet's
+ * bottom row, where „Bereit zum Reflektieren?“ must not take room from what
+ * is being played with or looked at.
  */
 export type ButtonSize = 'min' | 'primary' | 'comfort' | 'guided';
 

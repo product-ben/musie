@@ -3395,12 +3395,29 @@ ul.musy-chip-row { margin: 0; padding: 0; list-style: none; }
    figure does not jump when it appears, and the three stay on one baseline
    because they are one shape of box. */
 .musy-slider__end,
-.musy-slider__current {
+.musy-slider__current,
+.musy-value-pill {
   box-sizing: border-box;
   padding-block: var(--sp-1);
   padding-inline: var(--sp-2);
   border-radius: var(--radius-full);
   white-space: nowrap;
+}
+
+/* THE VALUE PILL, ON ITS OWN — the Slider's current value as it looks while
+   held, for a figure that is not on a slider: ProgressBar's time left (Ben,
+   2026-11-30: „exactly as in the new slider component“). The box above is
+   shared; the type and the sunken fill are the slider's (its scale's
+   label-md, its held state's --surface-sunken). */
+.musy-value-pill {
+  font-family: var(--type-label-md-family);
+  font-size: var(--type-label-md-size);
+  font-weight: var(--type-label-md-weight);
+  line-height: var(--type-label-md-line);
+  letter-spacing: var(--type-label-md-tracking);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+  background-color: var(--surface-sunken);
 }
 
 /* The ends: muted, and each at least a thumb wide and centred, so a bare
@@ -8169,260 +8186,228 @@ html[data-musy-scroll-snap='y'] {
 }
 
 /* ═══ 25 · SHEET ════════════════════════════════════════════════════════════
-   A full-screen surface paged one screen at a time, downwards. `Sheet.tsx`
-   carries the argument for why the paging belongs to a component; this is the
-   geometry it needs.
+   A full-screen surface: one screen or a walk through several, downwards.
+   `Sheet.tsx` carries the argument; this is the geometry.
 
-   ── TWO SCROLLERS, AND THE OUTER ONE MUST NOT ENGAGE ─────────────────────
-   Lightbox's own body is `overflow-y: auto` and this sits inside it as its
-   `:only-child`, which the immersive rules already give `flex: 1 1 auto` and
-   `min-block-size: 0`. So the sheet is exactly as tall as the body, the body
-   never overflows, and the `<ol>` below is the only thing that scrolls. Two
-   nested scrollers sound like one too many; the outer one is for content
-   taller than the viewport, which is the case this component does not have. */
+   ── THE FOCUS-SHEET LAYOUT, FOR EVERY SHEET — Ben, 2026-11-30 ────────────
+   From the experiment /experiments/focus-sheet/ (Figma page 30):
+
+     .musy-sheet            the whole window; --sp-4 (or the safe area) in
+     ├ __stage              something to play, edge to edge, behind
+     ├ __room               what the foot leaves; holds the frame, centred
+     │ └ __frame            a CARD (data-frame="card": a picture's shape,
+     │   │                  --radius-media) or the full width
+     │   ├ __layer          the picture, the card's full height, top-anchored
+     │   ├ __overlay        over the card as visible, dark palette
+     │   ├ __content        header + body or pages
+     │   ├ __dots
+     │   └ __head           progress bar + X, over the frame's top edge
+     └ __foot
+       ├ __actions          lead at the start, the way on at the end
+       ├ __instruction      slides up from below the screen's edge
+       └ __pad              the screen's bottom room
+
+   THE X's GLYPH AND THE BAR'S START SIT --sp-5 IN FROM THE FRAME'S EDGES.
+   Figma drew 22 / 23 px, which no token holds; --sp-5 is two pixels further
+   in and is written down in apps/web/OPEN-QUESTIONS.md. The head row is the
+   X's own target tall, so it sits (--target-primary − --icon-size-md) / 2 =
+   12 px higher than the glyph. */
+
+/* Lightbox's immersive frame pads its popup and body by --space-inset-sheet;
+   the sheet keeps its own, smaller inset and the safe areas, so both go. */
+.musy-lightbox__popup[data-surface="immersive"].musy-sheet-host {
+  padding-inline: 0;
+}
+
+.musy-lightbox__popup[data-surface="immersive"].musy-sheet-host > .musy-lightbox__body {
+  margin-inline: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
 .musy-sheet {
+  --musy-sheet-edge: var(--sp-5);
+  --musy-sheet-head-inset: calc(var(--musy-sheet-edge) - (var(--target-primary) - var(--icon-size-md)) / 2);
+  /* Where the frame's content starts when a progress bar takes the head row. */
+  --musy-sheet-below-head: calc(var(--musy-sheet-head-inset) + var(--target-primary) + var(--sp-4));
   position: relative;
-  /* ── THREE ROWS, AND TWO OF THEM ARE PROMISES ──────────────────────────
-     Header at the top, foot at the bottom, and whatever is between them takes
-     the rest. Ben, 2026-10-14: those two must sit in the same place whether
-     the sheet is a walk through five pictures or one screen with a countdown
-     on it — which is a promise one component can keep and two cannot.
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  block-size: 100%;
+  min-block-size: 0;
+  /* Cuts the shut instruction, which hangs below the screen's edge. */
+  overflow: hidden;
+  /* The bottom edge's room is not padding: it belongs to the foot (__pad), so
+     the instruction can rise from the very edge of the screen (Ben,
+     2026-11-30: „ganz unten aus dem Bildschirm herein“). */
+  padding:
+    max(var(--sp-4), env(safe-area-inset-top))
+    max(var(--sp-4), env(safe-area-inset-right))
+    0
+    max(var(--sp-4), env(safe-area-inset-left));
+}
 
-     `minmax(0, 1fr)` on the middle row for the reason it is load-bearing
-     everywhere else in this file: a grid track defaults to `min-content` as
-     its floor, and a full-height page or a picture would push the foot off
-     the bottom rather than shrink.
+/* ── THE ROOM AND THE FRAME ───────────────────────────────────────────── */
+.musy-sheet__room {
+  position: relative;
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
 
-     THE FOOT IS IN FLOW RATHER THAN POSITIONED, which it was until today. An
-     absolute foot sits in the same place too — and sits ON TOP of whatever the
-     middle draws, which is fine over a full-bleed picture and wrong over a
-     countdown the foot would then cover. A row cannot overlap what it is
-     beside. */
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  /* The height the body handed over, and no more — the pages are measured
-     against it, so it cannot be allowed to grow with its content. */
+.musy-sheet__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
   block-size: 100%;
   min-block-size: 0;
 }
 
-/* ── THE HEADER ───────────────────────────────────────────────────────────
-   Top of the sheet, every variant. It keeps its own trailing space so the
-   middle row starts clear of it, and it clears the close control's corner —
-   `--target-primary` is that control's own size, so a heading cannot run under
-   the X whatever the copy does. */
-.musy-sheet__header {
-  padding-inline-end: var(--target-primary);
-  padding-block-end: var(--space-gap-stack);
-}
-
-/* ── THE SINGLE BODY ──────────────────────────────────────────────────────
-   What a sheet with no pages draws between the header and the foot. Centred,
-   because a sheet of one screen is a thing to look at rather than a column to
-   read down. */
-.musy-sheet__body {
-  min-block-size: 0;
-  display: grid;
-  align-content: center;
-}
-
-/* ── contentAlign="top" — 2026-10-16 ──────────────────────────────────────
-   The body directly under the headline, for a sheet whose content is a LIST
-   somebody works through rather than one screen to look at. The reflect
-   step's drill-down centred three rows in the middle of a tall sheet, with
-   the question stranded at the top and a hand's worth of nothing between.
-
-   TWO DECLARATIONS, AND THE SECOND IS THE DISTANCE — Ben, 2026-10-16:
-   `--space-section` between the headline and the content.
-
-   THE RUNG IS RIGHT and it is worth saying why, because it is two steps up
-   from what the header spends elsewhere. In a `distributed` sheet the header
-   and the body are one composition that is CENTRED as a whole, so the gap
-   between them is a gap inside a molecule — `--space-gap-stack`. Here the
-   headline is a question and the body is the apparatus for answering it,
-   stacked at the top of the sheet with room below: they read as two
-   SECTIONS, which is the rung L2 names for exactly that.
-
-   SCOPED TO THIS VARIANT, deliberately. `.musy-sheet__header`'s own padding
-   is shared with the paged sheets — the card walk and the listen focus view —
-   where the header floats over a full-bleed picture and this distance would
-   push the pages down for a reason that belongs to a different variant. The
-   override sits on the body, so a sheet that did not ask for it is
-   untouched. */
-.musy-sheet__body[data-align="top"] {
-  align-content: start;
-  /* On the BODY rather than the header, so only this variant pays it. The
-     header keeps its own padding; this adds the difference between the two
-     rungs on top of it, stated as the arithmetic rather than as a number so
-     neither rung can drift away from the other. */
-  margin-block-start: calc(var(--space-section) - var(--space-gap-stack));
-  /* ── AND IT SCROLLS, WHICH THE CENTRED VARIANT NEVER HAD TO ────────────
-     `distributed` is for a body that FITS by design — one picture, one
-     countdown, four cards. A top-aligned body is a list, and a list is
-     exactly the thing that does not fit: measured at level 2 of the reflect
-     drill-down, seven rows and a foot ran past the bottom of the sheet and
-     the last row was drawn underneath the buttons.
-
-     The track is already `minmax(0, 1fr)` and this element already carries
-     `min-block-size: 0`, so the only thing missing was permission to
-     scroll. The foot is a sibling grid row and stays where it is. */
-  overflow-y: auto;
-  /* The scroll happens inside the sheet's own inset, so a row's focus ring
-     is not clipped against the edge it scrolls past. */
-  scrollbar-width: thin;
-}
-
-/* ── THE FIELD ────────────────────────────────────────────────────────────
-   Painted only under a page that is a picture; transparent otherwise, so a
-   sheet of copy keeps the surface Lightbox gave it. `--surface-inverse` is
-   Layer 1's own darkest surface — the one `--on-surface-inverse` is defined
-   against — rather than an invented black, which is what lets the white dots
-   and the re-tinted chevrons below be checked against something.
-
-   The transition is the same token a toggle uses: moving from the instruction
-   onto the first card changes the surface under a scroll that is still
-   finishing, and a hard cut there reads as a flash. */
-.musy-sheet__field {
-  position: absolute;
-  /* `--space-inset-sheet` ON BOTH AXES, which is what Lightbox actually uses:
-     the popup's `padding-inline` and the immersive body's `padding-block` are
-     the same token. An earlier version reached back by `--space-inset-card` on
-     the block axis — a reasonable guess, one step smaller, and it left a
-     sand-coloured sliver along the top and bottom edges that was visible on a
-     screenshot and in no test. */
-  inset: calc(var(--space-inset-sheet) * -1);
+/* THE CARD: --musy-sheet-card-w × -h, set by Sheet.tsx from the room and the
+   window's orientation. Never taller than the room — so the open instruction,
+   which takes room, masks it. */
+.musy-sheet[data-frame="card"] .musy-sheet__frame {
+  flex: none;
+  inline-size: var(--musy-sheet-card-w, 100%);
+  block-size: min(var(--musy-sheet-card-h, 100%), 100%);
+  overflow: hidden;
+  border-radius: var(--radius-media);
   background-color: transparent;
   transition: background-color var(--motion-toggle);
 }
 
-.musy-sheet[data-media] .musy-sheet__field {
+/* Under a picture while it loads: the darkest surface, the one the head's
+   dark palette is defined against. */
+.musy-sheet[data-frame="card"][data-media] .musy-sheet__frame {
   background-color: var(--surface-inverse);
 }
 
-/* ── THE STAGE — something to play, under every slot (2026-11-09) ─────────
-   The instruments: a canvas the size of the screen, under the header and the
-   foot, as the harp experiment drew its strings the full height of the window.
-   Out to the edges the same way the field is — Lightbox insets this sheet by
-   `--space-inset-sheet` on both axes, the negative inset undoes it.
-
-   THE SLOTS LET A PRESS THROUGH where they hold no control. The headline is
-   text over strings, and a string under it must still be a string — the
-   experiment's own construction (`.musie-top { pointer-events: none }`). Every
-   control in them takes its press back. */
-.musy-sheet__stage {
+.musy-sheet__layer {
   position: absolute;
-  inset: calc(var(--space-inset-sheet) * -1);
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--musy-sheet-card-h, 100%);
 }
 
-.musy-sheet[data-stage] .musy-sheet__header,
-.musy-sheet[data-stage] .musy-sheet__body,
-.musy-sheet[data-stage] .musy-sheet__foot {
+.musy-sheet__picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.musy-sheet__overlay {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
   pointer-events: none;
+  background: transparent;
 }
 
-.musy-sheet[data-stage] :is(.musy-sheet__header, .musy-sheet__foot)
-  :is(button, a, input, select, textarea, [role="button"], [role="switch"], [role="radio"], [role="slider"]) {
+.musy-sheet__overlay > * {
   pointer-events: auto;
 }
 
-/* With a stage the header starts below the row the X stands in —
-   max(`--space-inset-card`, `--target-primary`) from the top, the harp's own
-   padding (measured: 44px) — since the stage puts nothing else between them. */
-.musy-sheet[data-stage]:not([data-density="compact"]) .musy-sheet__header {
-  margin-block-start: calc(max(var(--space-inset-card), var(--target-primary)) - var(--space-inset-sheet));
-}
-
-/* With a stage the foot sits at `--space-inset-card` from the bottom, where the
-   harp's „Ich bin fertig“ stood (measured: 24px), not at the sheet's inset. */
-.musy-sheet[data-stage] .musy-sheet__foot {
-  margin-block-end: calc(var(--space-inset-card) - var(--space-inset-sheet));
-}
-
-/* ── COMPACT: the header and the foot closer to the edges ─────────────────
-   The marimba's experiment: its one-line headline at `--sp-4` from the top
-   and its foot at `--sp-3` from the bottom, which is where its bars got their
-   height. The X stays where it is. */
-.musy-sheet[data-density="compact"] .musy-sheet__header {
-  margin-block-start: calc(var(--sp-4) - var(--space-inset-sheet));
-}
-
-.musy-sheet[data-density="compact"][data-stage] .musy-sheet__foot,
-.musy-sheet[data-density="compact"] .musy-sheet__foot {
-  margin-block-end: calc(var(--sp-3) - var(--space-inset-sheet));
-}
-
-/* ── EVERY SLOT SITS OVER THE FIELD, AND THE LIST IS THE WHOLE RULE ───────
-   The field is `position: absolute`, and a positioned element paints above
-   STATIC siblings whatever the source order says. So anything that is not
-   lifted here sits UNDERNEATH it — and underneath means unclickable, because
-   the field covers the sheet edge to edge.
-
-   THAT SHIPPED. `header` and `body` were missing from this list for a day:
-   on the listen sheet, where the field is transparent because the page is not
-   a picture, *Hilf mir bitte* and *Pause* were covered by an invisible layer
-   and stopped responding. Nothing looked wrong, nothing failed, and the one
-   slot that still worked was the foot — which was in the list.
-
-   SO THE LIST IS THE TRAP. A slot added to `Sheet.tsx` without a line here is
-   a slot that renders correctly and cannot be used. It is written out rather
-   than expressed as `.musy-sheet > *:not(.musy-sheet__field)`, because that
-   selector outranks `.musy-sheet__dots` on specificity and would quietly turn
-   the dots' `absolute` back into `relative`, moving the rail into the flow.
-   An e2e walk trial-clicks both controls on the focus sheet, which is the
-   check that actually catches this rather than describing it — verified by
-   taking these two selectors out again: Playwright then names the cause in the
-   failure, `.musy-sheet__field intercepts pointer events`. */
-.musy-sheet__header,
-.musy-sheet__body,
-.musy-sheet__pages,
-.musy-sheet__dots,
-.musy-sheet__foot {
+/* ── THE CONTENT ──────────────────────────────────────────────────────── */
+.musy-sheet__content {
   position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  /* The full frame's words stand --sp-4 inside it — 32 px from the window,
+     where every sheet's words stood before. */
+  padding: var(--sp-4) var(--sp-4) 0;
+}
+
+/* A card's pages fill it, edge to edge. */
+.musy-sheet[data-frame="card"] .musy-sheet__content {
+  padding: 0;
+}
+
+.musy-sheet[data-progress] .musy-sheet__content {
+  padding-block-start: var(--musy-sheet-below-head);
+}
+
+/* A header with only the X beside it clears the X's target. */
+.musy-sheet__header {
+  grid-row: 1;
+  padding-inline-end: var(--target-primary);
+  padding-block-end: var(--space-gap-stack);
+}
+
+.musy-sheet[data-progress] .musy-sheet__header {
+  padding-inline-end: 0;
+}
+
+.musy-sheet__body,
+.musy-sheet__pages {
+  grid-row: 2;
+}
+
+/* A single body, centred: a sheet of one screen is a thing to look at. */
+.musy-sheet__body {
+  min-block-size: 0;
+  display: grid;
+  align-content: center;
+  /* The last line clears the foot's own row. */
+  padding-block-end: var(--sp-4);
+}
+
+/* contentAlign="top" (Ben, 2026-10-16): under the headline, a section apart,
+   and it scrolls — a list somebody works through does not fit by design. */
+.musy-sheet__body[data-align="top"] {
+  align-content: start;
+  margin-block-start: calc(var(--space-section) - var(--space-gap-stack));
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* ── THE HEAD: the bar, then the X ────────────────────────────────────────
+   Over the frame's top edge. Only its controls take a press: the picture or
+   the strings under the rest of the row can still be played. */
+.musy-sheet__head {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--musy-sheet-head-inset);
+  inset-inline: var(--musy-sheet-edge) var(--musy-sheet-head-inset);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+  min-block-size: var(--target-primary);
+  pointer-events: none;
+  background: transparent;
+}
+
+.musy-sheet__head > * {
+  pointer-events: auto;
+}
+
+/* The bar's hit area is the head's whole row beside the X, so a finger finds
+   it. */
+.musy-sheet__progress {
+  flex: 1 1 auto;
+  align-self: stretch;
+}
+
+.musy-sheet__close {
+  flex: none;
 }
 
 /* ── THE PAGES ────────────────────────────────────────────────────────────
-   `mandatory` rather than `proximity`, and `scroll-snap-stop: always` on the
-   page: together they are the promise that one gesture moves exactly one
-   screen. `mandatory` alone promises only that a scroll LANDS on a snap point
-   and never which one, which is how a flick used to carry three slides past a
-   view whose whole job was to interrupt (Ben, 2026-09-22). */
-/* ── THE CLOSE CONTROL, ON A PICTURE ──────────────────────────────────────
-   Lightbox draws it in `--on-surface` against the popup's own surface, which
-   is right for every other sheet and all but invisible on the dark field. The
-   class is the Sheet's and the selector reaches one level out, for the reason
-   the paging block below gives at greater length: this is the component that
-   puts controls on artwork, and the alternative is a tone axis on a control
-   that has no variants to hang one on. */
-.musy-lightbox__popup.musy-sheet-host--media .musy-lightbox__close {
-  color: var(--on-surface-inverse);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .musy-lightbox__popup.musy-sheet-host--media .musy-lightbox__close:hover {
-    /* The ghost hover is a sand tint and would flash light on a dark field.
-       The same ink at a low alpha keeps the gesture and the surface. */
-    background-color: color-mix(in oklab, var(--on-surface-inverse) 18%, transparent);
-  }
-}
-
-.musy-lightbox__popup.musy-sheet-host--media .musy-lightbox__close:active {
-  background-color: color-mix(in oklab, var(--on-surface-inverse) 28%, transparent);
-}
-
+   `mandatory` and `scroll-snap-stop: always`: one gesture moves exactly one
+   screen (Ben, 2026-09-22). No scrollbar (Ben, 2026-10-14) — the dots, the
+   chevrons and the keys already say where you are and take you on. */
 .musy-sheet__pages {
-  flex: 1 1 auto;
   min-block-size: 0;
-  /* ── NO SCROLLBAR — Ben, 2026-10-14 ────────────────────────────────────
-     A paged surface already says where it is, twice: the dots on one edge and
-     the chevrons on the other. A scrollbar over a full-bleed picture is a
-     third answer to a question nobody asked, and on a desktop with classic
-     scrollbars it sat on top of the artwork.
-
-     THE CONTENT STAYS REACHABLE WITHOUT IT, which is the only reason this is
-     not a 2.1.1 problem: the pages answer the arrow keys, Page Up/Down, Home
-     and End through `onKeyDown`, the dots are real buttons, and the chevrons
-     are too. Hiding a scrollbar on a container with no other way through it
-     would be the opposite. */
   scrollbar-width: none;
   margin: 0;
   padding: 0;
@@ -8430,10 +8415,6 @@ html[data-musy-scroll-snap='y'] {
   overflow-y: auto;
   overflow-x: hidden;
   scroll-snap-type: y mandatory;
-  /* The chrome below is `position: absolute` over this, so a page's own
-     content would run under the dots and the chevrons. The inset is the
-     sheet's, not the page's, because a picture that stopped short of the edge
-     would stop being full-bleed. Pages that hold TEXT add their own. */
   overscroll-behavior: contain;
 }
 
@@ -8446,11 +8427,16 @@ html[data-musy-scroll-snap='y'] {
   outline-offset: calc(var(--focus-ring-offset) * -1);
 }
 
+/* In a card the pages are the whole frame; the header row, if any, is
+   empty. The focus ring follows the card's corners. */
+.musy-sheet[data-frame="card"] .musy-sheet__pages {
+  grid-row: 1 / -1;
+  border-radius: var(--radius-media);
+}
+
 .musy-sheet__page {
-  /* The whole surface, every time. `block-size` and not `min-block-size`: a
-     page measured against the scroller is what makes `scrollTop / clientHeight`
-     the page index, and one page growing taller than the others would put every
-     index after it out by the difference. */
+  /* The whole frame, every time: `scrollTop / clientHeight` is the index. */
+  position: relative;
   block-size: 100%;
   scroll-snap-align: start;
   scroll-snap-stop: always;
@@ -8460,157 +8446,234 @@ html[data-musy-scroll-snap='y'] {
 }
 
 /* ── THE DOTS ─────────────────────────────────────────────────────────────
-   Inline start, block centre — the wireframe's placement, and it is the one
-   edge of a full-screen picture that no other control wants. Rotated by laying
-   the row out as a column rather than by `transform`, so the 24px targets stay
-   axis-aligned for a thumb and for a hit test. */
+   Inline start, block centre, laid out as a column. The host's selected
+   colour is read by Dots and set here (§7.11). */
 .musy-sheet__dots {
-  /* ── THE SELECTED COLOUR, BECAUSE `Dots` ONLY READS IT ──────────────────
-     Section 7.11's note: `--musy-sel-fill` is read, not set — it is the HOST
-     component's selected colour, so the dots take the colour of whatever they
-     are the position row for. A host that forgets it gets a current mark with
-     `background-color: var(--musy-sel-fill)` resolving to nothing, which is an
-     INVISIBLE mark and a position row that silently has a hole in it. Caught
-     on a screenshot rather than by a test, which is the only way to catch it.
-
-     `--interactive-primary`, the same value the carousel's default accent
-     takes: the sheet's surface is `--surface-overlay`, which is what every
-     other primary control on this product sits on. */
   --musy-sel-fill: var(--interactive-primary);
   position: absolute;
-  inset-inline-start: var(--space-inset-sheet);
+  z-index: 1;
+  inset-inline-start: var(--sp-4);
   inset-block-start: 50%;
   translate: 0 -50%;
   flex-direction: column;
 }
 
-/* THE CURRENT MARK IS A PILL ALONG THE AXIS OF TRAVEL, which here is the block
-   axis. Section 7.11's rule is that current differs from not-current by WIDTH
-   AND FILL rather than by fill alone (1.4.1), and the 2:1 pill is how it says
-   so — but a row's pill is horizontal, and laid out as a column that reads as
-   one dot being fatter than the others rather than as a position in a
-   sequence. Same ratio, same `--target-min`, turned ninety degrees to match
-   the direction the pages move. Measured: 24x12 became 12x24. */
 .musy-sheet__dots .musy-dot[data-current="true"] .musy-dot__mark {
   inline-size: var(--sp-3);
   block-size: var(--target-min);
 }
 
 /* ── THE FOOT ─────────────────────────────────────────────────────────────
-   The consumer's actions and the paging pair, on one row at the block end.
-
-   NOTHING HERE MEASURES THE BROWSER BAR. Lightbox sizes its popup against a
-   `position: fixed; inset: 0` positioner, which follows the SMALL viewport on
-   iOS the way a fixed box does — so the bottom of this sheet is already above
-   the browser's own chrome, and an extra allowance would leave a gap on every
-   other device. */
+   As wide as the card, so on a tablet's portrait card the row stands under
+   the card. No gap of its own: the instruction brings its --sp-4 as padding,
+   so shut it is 0 px tall and takes nothing from the frame. */
 .musy-sheet__foot {
-  padding-block-start: var(--space-gap-stack);
+  position: relative;
+  flex: none;
   display: flex;
-  align-items: flex-end;
-  /* BOTH AT THE TRAILING EDGE, which is what the first consumer's wireframe
-     draws: the way on sits beside the chevrons rather than across the sheet
-     from them. `space-between` put it at the opposite corner, where it read as
-     a second, unrelated control. A lone action still takes the full width —
-     the `:has()` rule below — because a first page offering one thing offers
-     it across the foot. */
-  justify-content: flex-end;
-  gap: var(--space-gap-stack);
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  margin-inline: auto;
 }
 
-/* ── THE ACTION HUGS ITS LABEL, AND WRAPS BEFORE IT OVERFLOWS ─────────────
-   Ben, 2026-10-14. It used to stretch across the foot when it was the only
-   thing on the row, which made a two-word button look like a page-wide bar.
-   A button is the size of what it says.
+.musy-sheet[data-frame="card"] .musy-sheet__foot {
+  inline-size: var(--musy-sheet-card-w, 100%);
+}
 
-   THE MOBILE EXCEPTION NEEDS NO BREAKPOINT, which is the part worth writing
-   down: an `inline-flex` button capped at the row's width grows with its
-   label and stops at the edge, so a long German label at 393px arrives at
-   full width AND WRAPS — which is the exception stated as a consequence
-   rather than as a second rule. The two declarations below are
-   `.musy-btn--wrap`'s own, applied here so a consumer cannot forget the prop
-   and get an overflowing row instead.                                       */
-.musy-sheet__foot > * {
+/* One row, always a target tall, so the card's size does not change with
+   what the row holds. */
+.musy-sheet__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-block-size: var(--target-primary);
+}
+
+/* Play or pause, and once the minimum is met the info toggle beside it: 12
+   apart, as drawn on 375:9069. */
+.musy-sheet__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.musy-sheet__end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-gap-related);
+  margin-inline-start: auto;
+  min-inline-size: 0;
+}
+
+/* Flush with the frame's edges, as drawn: the min rung's baked-in margin
+   would push a button --sp-2 in. */
+.musy-sheet__actions .musy-btn,
+.musy-sheet__instruction-body > .musy-btn {
+  margin: 0;
+}
+
+/* A button is the size of what it says, and wraps before it overflows (Ben,
+   2026-10-14). */
+.musy-sheet__end > * {
   max-inline-size: 100%;
 }
 
-.musy-sheet__foot .musy-btn {
+.musy-sheet__actions .musy-btn {
   min-block-size: var(--musy-btn-target);
   block-size: auto;
 }
 
-.musy-sheet__foot .musy-btn__label {
+.musy-sheet__actions .musy-btn__label {
   white-space: normal;
-}
-
-/* ── THE PAGING CONTROLS ON A PICTURE ─────────────────────────────────────
-   Every icon-button variant is coloured against a SURFACE: `secondary` fills
-   with `--surface-raised`, and both disabled states fill with
-   `--interactive-primary-disabled` and write in `--on-surface-disabled`. On
-   the dark field all three are pale blobs, and the disabled one is the worst
-   of them — Ben, 2026-10-14, from the last page, where the forward chevron is
-   disabled and had become a grey smudge.
-
-   So the sheet re-tints its OWN chrome while it is over a picture. One ink,
-   `--on-surface-inverse`, which is the token the white dot row already uses.
-
-   WHY THIS REACHES INTO ANOTHER COMPONENT'S CLASS, which nothing else in this
-   package does lightly: the Sheet is the one component that puts controls on
-   artwork it did not choose, and the alternative is a fifth `tone` axis on
-   IconButton multiplying four variants by every state. If a second component
-   ever needs this, that axis is the right answer and these four rules are what
-   it should be built from.                                                  */
-.musy-sheet[data-media] .musy-sheet__paging .musy-icon-btn--primary {
-  background-color: var(--on-surface-inverse);
-  border-color: transparent;
-  color: var(--surface-inverse);
-}
-
-.musy-sheet[data-media] .musy-sheet__paging .musy-icon-btn--secondary,
-.musy-sheet[data-media] .musy-sheet__paging .musy-icon-btn--ghost,
-.musy-sheet[data-media] .musy-sheet__paging .musy-icon-btn--outline {
-  background-color: transparent;
-  border-color: var(--on-surface-inverse);
-  color: var(--on-surface-inverse);
-}
-
-/* DIMMED, NEVER DISSOLVED. A disabled control that disappears takes the shape
-   of the row with it — the same argument `.musy-icon-btn--outline:disabled`
-   already makes about keeping its border. Opacity rather than a second ink,
-   because there is no inverse-disabled token and inventing one for a single
-   control is how a palette grows sideways. */
-.musy-sheet[data-media] .musy-sheet__paging .musy-icon-btn:disabled,
-.musy-sheet[data-media] .musy-sheet__paging .musy-icon-btn[data-disabled] {
-  background-color: transparent;
-  border-color: var(--on-surface-inverse);
-  color: var(--on-surface-inverse);
-  opacity: 0.45;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .musy-sheet[data-media] .musy-sheet__paging .musy-icon-btn:hover:not(:disabled) {
-    background-color: var(--on-surface-inverse);
-    border-color: var(--on-surface-inverse);
-    color: var(--surface-inverse);
-  }
-}
-
-@media (forced-colors: active) {
-  /* The opacity and the inverse ink are both dropped in forced colours; the
-     system's own disabled colour is what is left to say it. */
-  .musy-sheet[data-media] .musy-sheet__paging .musy-icon-btn:disabled {
-    color: GrayText;
-    border-color: GrayText;
-  }
 }
 
 .musy-sheet__paging {
   display: flex;
   gap: var(--space-gap-related);
-  /* Last in the DOM, and the row's own `flex-end` puts it last on screen too —
-     so tab order runs from what the sheet is FOR to how you move inside it
-     (L6). No auto margin: it would claim the free space and push the
-     consumer's action back to the opposite corner. */
+}
+
+/* ── THE INSTRUCTION RISES FROM BELOW THE SCREEN ──────────────────────────
+   Ben, 2026-11-30: „sollte immer ganz unten aus dem Bildschirm herein
+   fahren“. Grid rows 0fr → 1fr grow it from nothing to its content, and the
+   frame above gives up the same room. Its text is NOT clipped: it hangs from
+   the instruction's top edge and, shut, reaches down through the bottom room
+   and off the screen, where the sheet (overflow: hidden) cuts it. As the
+   instruction grows its top edge climbs and the text climbs with it, so
+   nothing stands still under it. Motion tokens are 1 ms under
+   prefers-reduced-motion. */
+.musy-sheet__instruction {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-duration-slow) var(--motion-ease-standard);
+}
+
+.musy-sheet__instruction[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.musy-sheet__instruction-clip {
+  min-block-size: 0;
+}
+
+/* --sp-4 above (the gap to the row), beside and below. The way on under the
+   words, the card inset apart, as on 375:9124. */
+.musy-sheet__instruction-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-inset-card);
+  padding: var(--sp-4);
+}
+
+.musy-sheet__instruction-text {
+  min-inline-size: 0;
+}
+
+/* Desktop and a tablet held sideways (Ben, 2026-11-30): the words and the
+   way on in one row, the button top-aligned with the words. Landscape AND at
+   least --bp-lg, so a phone held sideways keeps them stacked. */
+@media (orientation: landscape) and (min-width: 1024px) {
+  .musy-sheet__instruction-body {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .musy-sheet__instruction-text {
+    flex: 1 1 auto;
+  }
+
+  .musy-sheet__instruction-body > .musy-btn {
+    flex: none;
+  }
+}
+
+/* The screen's bottom room, under everything — the rising text passes
+   through it, so it has no background of its own. */
+.musy-sheet__pad {
+  flex: none;
+  block-size: max(var(--sp-4), env(safe-area-inset-bottom));
+}
+
+/* ── THE STAGE — something to play, under every slot (2026-11-09) ─────────
+   The instruments: a canvas the size of the window, under the head and the
+   foot. The frame and the foot let a press through wherever they hold no
+   control, so a string under them is still a string. */
+.musy-sheet__stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.musy-sheet[data-stage] .musy-sheet__room,
+.musy-sheet[data-stage] .musy-sheet__foot {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.musy-sheet[data-stage] :is(.musy-sheet__head, .musy-sheet__foot, .musy-sheet__content)
+  :is(button, a, input, select, textarea, [role="button"], [role="switch"], [role="radio"], [role="slider"], .musy-progress),
+.musy-sheet[data-stage] .musy-sheet__instruction[data-open="true"] .musy-sheet__instruction-body {
+  pointer-events: auto;
+}
+
+/* ═══ 25b · PROGRESS BAR ═══════════════════════════════════════════════════
+   `ProgressBar.tsx`. A 4 px line in a hit area as tall as its row; the fill's
+   width is written every frame, with no transition — a transition is what
+   made it step. */
+.musy-progress {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
+.musy-progress__track {
+  flex: 1 1 auto;
+  block-size: var(--sp-1);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background-color: var(--progress-track);
+}
+
+.musy-progress__fill {
+  inline-size: 0;
+  block-size: 100%;
+  border-radius: var(--radius-full);
+  background-color: var(--progress-fill);
+}
+
+.musy-progress[data-tone="on-media"] .musy-progress__track {
+  background-color: var(--progress-track-on-media);
+}
+
+.musy-progress[data-tone="on-media"] .musy-progress__fill {
+  background-color: var(--progress-fill-on-media);
+}
+
+/* Under the end of the fill; ProgressBar.tsx places it and keeps it inside. */
+.musy-progress__pill-row {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% + var(--sp-1) / 2 + var(--sp-2));
+  pointer-events: none;
+  background: transparent;
+}
+
+.musy-progress__pill {
+  position: absolute;
+  inset-block-start: 0;
+  translate: -50% 0;
+}
+
+.musy-progress__pill:dir(rtl) { translate: 50% 0; }
+
+@media (forced-colors: active) {
+  .musy-progress__track { border: var(--border-width-hairline) var(--border-style-solid) CanvasText; }
+  .musy-progress__fill { background-color: Highlight; }
 }
 
 /* ═══ 26 · RADIO IMAGE ══════════════════════════════════════════════════════

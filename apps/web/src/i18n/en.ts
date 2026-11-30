@@ -531,7 +531,6 @@ export const en = {
   'session.step.view': 'Look',
   'session.step.listen': 'Listen',
   'session.step.play': 'Play',
-  'session.play.continue': 'Continue to reflection',
   'session.play.keepPlaying': 'Keep playing',
   'session.intro.mode.legend': 'How would you like to play?',
   'session.intro.vibration.title': 'Feel the instrument?',
@@ -539,13 +538,10 @@ export const en = {
   'session.intro.vibration.label': 'Feel the instrument',
   'session.intro.motion.denied': 'Movement is not allowed. You can allow it in Safari’s settings under “Motion & Orientation Access”. The exercise works without it too.',
   'session.play.close': 'Close the instrument',
-  'session.play.timer.caption': 'play at least this long for this exercise',
-  'session.play.timer.done': 'The minimum is done. Play on for as long as you like.',
   'session.play.timer.play': 'Start',
   'session.play.timer.resume': 'Resume',
   'session.play.timer.pause': 'Pause',
   'session.play.timer.restart': 'Again',
-  'session.play.timer.name': 'Timer',
   'session.play.timer.started': 'Timer running.',
   'session.play.timer.paused': 'Timer paused. You can go on to the reflection.',
   'session.play.timer.resumed': 'Timer running again.',
@@ -884,9 +880,6 @@ export const en = {
      still said by a button, which is the rule above; it is just said by the
      button that is counting rather than by the one that is disabled. */
   'session.listen.startLocked': 'Listen first, then reflect',
-  /* Same cut as the German: the conditional clause is one word now, and the
-     question mark is what keeps the imperative an invitation. */
-  'session.listen.start': 'Ready? Start reflecting',
   /* THE PICTURE BETWEEN THE WORDS AND THE CONTROLS — 2026-10-07.
      DESCRIBED, NOT SILENT. The diary's marks take `alt=""` because the link
      around them already says which session; nothing says this one. The step's
@@ -908,13 +901,50 @@ export const en = {
      and nobody else will ever supply them.
 
 
-  /* ONE BUTTON, TWO PRESSES. The first label is the reader asking for
-     something optional; the second says the QUESTION does not work, rather
-     than that this moment does not — which is what the rejection log counts. */
-  'session.listen.questionHelp': 'Please help me',
+  /* ONE PRESS since 2026-11-30, on the overview: „Hilf mir bitte“ went
+     („hat niemand geklickt“). The label says the QUESTION does not work,
+     rather than that this moment does not — which is what the rejection log
+     counts. */
   'session.listen.questionReroll': 'This question isn’t working for me',
   'session.listen.questionExhausted': 'No other question left',
   'session.listen.questionReset': 'Reset questions',
+
+  /* ── THE FOCUS SHEET'S OWN WORDS — 2026-11-30 ─────────────────────────────
+     From the experiment /experiments/focus-sheet/ (Figma page 30, Ben's
+     comments on 375:9175), shared by the listen and the play sheet.
+
+     `instructionShow` is the reader asking, in their own voice, which is
+     why it is a question. `reflect` is a question for the same reason the
+     stage's `start` was: an invitation, never an order — and it is the same
+     words wherever the way on stands, so the overview, the sheet and the
+     play step's row say one thing.
+
+     `remaining` is the pill under the bar: what is left of the MINIMUM, not
+     of the music. `{time}` is m:ss, unpadded, as a sentence says it. */
+  'session.focus.instructionShow': 'What should I do?',
+  'session.focus.instructionHide': 'Hide the instructions',
+  'session.focus.reflect': 'Ready to reflect?',
+  'session.focus.progress': 'Minimum time',
+  'session.focus.remaining': '{time} left',
+
+  /* ── PLAYING WITH THE PICTURE — 2026-11-30 ──────────────────────────────
+     The card in the listen sheet can be touched, and how it answers is one of
+     four effects, drawn at random per tab, or none. The pen opens the choice;
+     while it is open it turns into a check that closes it.
+
+     `canvas` is the picture's accessible name while an effect runs on it: it
+     says what it is AND that it answers a touch, which an `alt` alone would
+     not. The effects are named as Ben named them in the experiment. */
+  'session.picture.legend': 'How would you like to play with the picture?',
+  'session.picture.choose': 'Play with the picture: choose',
+  'session.picture.chooseClose': 'Close the choice',
+  'session.picture.reset': 'Reset the picture',
+  'session.picture.canvas': 'Play with the picture: {name}',
+  'session.picture.effect.water': 'Water',
+  'session.picture.effect.morph': 'Morph',
+  'session.picture.effect.stir': 'Stir the colours',
+  'session.picture.effect.marble': 'Marble',
+  'session.picture.effect.none': 'Not at all',
 
   /* ── The listening view · the LISTEN-EXPERIMENTS branch ──────────────────
      The press on the stage's transport opens a full-screen sheet and the track
@@ -934,10 +964,6 @@ export const en = {
      sheet pauses the track, so the label says the thing that happens rather
      than the thing that is clicked. */
   'session.listen.immersiveClose': 'End listening',
-  /* The caption UNDER the big figure, so it does not have to repeat it. "This
-     much" is the number above; what the caption adds is that the number is a
-     floor and not a length. */
-  'session.listen.immersiveCountdown': 'minimum listening for this exercise',
   /* ── THE SWITCH, UNDER THE COUNTDOWN · 2026-10-11 ──────────────────────
      It silences the music and leaves the guidance talking. The label names
      WHAT YOU GET by pressing it, which is the convention the segmented
@@ -948,31 +974,6 @@ export const en = {
      'Instructions', not 'narration' or 'voice': it is what the person is being
      given, in their words rather than ours. */
   'session.listen.musicOff': 'Mute the sounds',
-  /* ── ONCE THE MINIMUM IS DONE — Ben, 2026-10-07 ────────────────────────
-     It replaces `immersiveReady` ("You have listened long enough"), which
-     reported a threshold and stopped there. This says what was achieved and
-     then hands the rest of the track back as an OFFER rather than as a
-     requirement, which is the same soft-gate posture as the scrubber.
-
-     BOTH FIGURES ARE MM:SS, Ben's call over rounded words: the gate is the
-     same number the counter above just finished counting, so saying it in a
-     different unit here would read as a different number.
-
-     `{gate}` is interpolated and never written out, because it is
-     `exercises.listen_gate_seconds` and varies — 60, 90 and 180 across the
-     five exercises. */
-  'session.listen.immersiveDone': 'Well done, you stayed with it for {gate} minutes. The music plays on for {remaining}.',
-  /* THE TRACK CAN ALREADY BE OVER when the gate opens — a short recording, or
-     somebody who scrubbed to the end. "Carry on for another 00:00" is the
-     sentence that gets written when nobody checks. No dash, at Ben's request;
-     two sentences carry it. */
-  'session.listen.immersiveDoneEnded': 'Well done, you stayed with it for {total} minutes.',
-  /* THE LOCKED WAY ON. It does NOT repeat the countdown the way
-     `startLocked` does on the stage — the figure is already the largest thing
-     on the sheet, and saying it twice on one screen is how a number stops
-     being read. So the disabled button says what to do instead of what to
-     wait for. */
-  'session.listen.immersiveLocked': 'Focus until the counter runs out. Then you can carry on',
   /* There are no audio files (E.4), so the transport runs on a clock at the
      track's real length. Said on screen, for the same reason as the scanner. */
   /* ── The three scroll views · E.5b ──────────────────────────────────────

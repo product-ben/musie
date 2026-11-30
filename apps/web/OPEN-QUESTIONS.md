@@ -13514,3 +13514,123 @@ version, so it was measured rather than argued:
   the edge cheap — it closes the sheet, and Forward restores it.
 
 The entry above's "What I need from Ben" on D8 is answered by this.
+
+---
+
+# The focus sheet in the app (2026-11-30)
+
+## Focus sheet — the experiment's layout, built into the app, and what was read into Ben's answers
+
+Where: `packages/design-system/src/Sheet.tsx`, `ProgressBar.tsx`;
+`src/components/SessionListen.tsx`, `SessionPlay.tsx`, `CardSheet.tsx`;
+`src/picturePlay/`; `supabase/migrations/20261130141800_listen_copy_play_with_the_picture.sql`
+
+What I checked: Ben's answers in the plan „Fokus-Sheet: Plan für die
+Umsetzung in der App“ (Claude Doc, 2026-11-30), the experiment
+`/experiments/focus-sheet/` (vollbild branch, 261130-1149), and the Sheet's
+eight consumers.
+
+What I did:
+
+- **`Sheet` itself is the new layout**, not a second component beside it
+  („alle die neue Variante“). A head row over the frame (`progress`, then
+  the Sheet's own X), one foot row (`lead` · `foot`), and an `instruction`
+  that slides up from below the screen. A sheet with a picture gets a CARD in
+  the window's shape. Every consumer took the layout without a prop change,
+  except `CardSheet` (its pages draw `SheetPicture`) and `SessionPlay`
+  (`density` is gone).
+- **The card walk crops now (cover)**, which overturns the 2026-10-14 rule
+  „never `cover`, the composition is the exercise“ in `shell.css`. Ben asked
+  for it explicitly: „genau wie im Experiment die Bilder entweder in
+  hochkant oder landscape“.
+- **„Immer dieselbe Frage/Instruction“** is read as: the whole `listen_md`,
+  and this run's question under it where the exercise rotates questions,
+  identical on the overview and in the sheet. The overview used to show only
+  the heading and the sheet only the question. The new copy („… Wenn du
+  magst, spiele dabei mit dem Bild“) would otherwise show nowhere for the two
+  card exercises, which are the only ones that rotate.
+- **Rotation on the overview only**, one press („Hilf mir bitte“ removed;
+  `session.listen.questionHelp` deleted).
+- **Picture or words.** The picture variant shows only in digital mode with a
+  card. Every listening exercise, and a card held in the hand, gets the words
+  in the frame, with skip-intro and mute directly under them.
+- **The way on** follows Ben's comments on 375:9175, in both sheets. While the
+  minimum runs it is a secondary inside the instruction, or in the row where
+  there is nothing to open. Once met it is the row's primary with an arrow,
+  and the toggle becomes an info icon. On the overview and the play step's
+  row it is a secondary after the first visit (listen) or the first note
+  (play), and the primary at the end. One label everywhere:
+  `session.focus.reflect`. `session.listen.start` and `session.play.continue`
+  were deleted.
+- **Instruments, all three:** the stage full width, the bar from the clock,
+  play and pause on the left, how-to-play behind „Was sollte ich machen?“. No
+  headline. `instrument.focusHeadline` is still loaded and no longer shown;
+  the column stays.
+- **The X and the bar stand `--sp-5` in from the frame**, where Figma draws
+  22 and 23 px. No token holds those numbers; the difference is 2 px.
+
+Why: these are Ben's answers. The interpretations are the narrowest reading
+that keeps all of them true at once.
+
+What I need from Ben:
+
+1. **Test on a phone**: the effects' speed (numbers below), the bar's pill on
+   a tap, the instruction's slide.
+2. **The experiment page /experiments/focus-sheet/261127-1218/ is built from
+   the app's current source** (`vite.config.ts` renders the real
+   `SessionListen`). After this merges and deploys, it shows the new sheet
+   inside the old experiment's fullscreen harness. Delete it, or leave it.
+3. **Six e2e walks fail on `main` too**, measured on the same private stack
+   with main's code: both digitalcards walks (they wait for „mindestens 1:30“,
+   but the length has been chosen per run since 11-26, and a `view` step),
+   the three instruments walks (intro copy „nicht auf voller Lautstärke“),
+   and session.spec (the stage transport behind the sheet). I updated their
+   references to the deleted keys so they compile. The parts I changed are
+   not reached by them; the browser walk below covers those.
+
+## Focus sheet — measured, 2026-11-30
+
+Where: a throwaway Playwright walk against a private Supabase stack
+(project `musie-focus-sheet`, ports +300), with this branch's migrations and
+the dev server on 5187.
+
+What I checked, Chromium and WebKit, 393 × 852 and 1280 × 800:
+
+- **Card sheet:** frame 361 × 760 portrait, 1248 × 702 landscape (16:9).
+  With the instruction open the frame shrinks to 458 px and the layer stays
+  760 px: masked, not resized. The X is disabled while the menu is open,
+  the choice is stored in `sessionStorage`, and the reset shows after a touch.
+  The pill says „noch 1:58“. The overview's „Bereit zum Reflektieren?“ is
+  enabled after the visit. No console errors.
+- **Bodyscan:** words in the frame, the secondary way on in the row. The mute
+  switch did not show, because the private stack has no cut files to sign.
+  Not seen in a browser.
+- **Harfe:** the bar and the strings behind, the how-to sliding up.
+- **The other sheets** (card walk select and view, the three reflect sheets,
+  the goal sheet): open, the X at 321/28 on a phone, no errors.
+- **Effects while dragging**, Chromium at DPR 3 (the effects cap at 2), CPU
+  1× and 4× throttled: all four hold 60 fps (median 16.7 ms, p95 ≤ 16.8 ms).
+  Morphen at 4× dropped one frame (33 ms). The GPU is not throttled by this,
+  so it is a CPU floor, not a phone.
+- **Found and fixed on the way:**
+  - Under StrictMode the effect's second mount got the first mount's lost
+    WebGL context back, so the canvas now makes a fresh `<canvas>` per mount.
+  - An empty content box over the picture swallowed every touch, so it is no
+    longer drawn there.
+  - Lightbox portals a commit late, so the card was never measured; the root
+    is now held in state.
+  - A resized card left the page scroller between two pages; it re-snaps now.
+
+What I need from Ben: nothing, just recording it.
+
+## Focus sheet — left behind on purpose
+
+Where: `src/lib/questions.ts` (`isHelperRevealed`, `rememberHelperRevealed`,
+`forgetHelperRevealed`), `src/lib/exerciseConfig.ts` (`question_helper_ladder`),
+`src/instruments/engine/clock.ts` (`showContinueInSheet`)
+
+What I did: left them in place. Nothing on screen reads the helper any more,
+and `showContinueInSheet` has no caller. Removing them touches the builder's
+feature list and two test files, which is a separate change.
+
+What I need from Ben: nothing; a cleanup for later.

@@ -217,11 +217,11 @@ test('a digital session deals, chooses, and writes the same two columns', async 
   ).toHaveCount(0);
 
   /* ── AND THE FOCUS SHEET'S CONTROLS ARE REACHABLE ───────────────────────
-     A regression guard, from a real one: the sheet paints a field across
-     itself for the pages that are pictures, and for a day that field covered
-     two controls on the listen sheet — `Hilf mir bitte` and the transport —
-     because their slots were not lifted above it. They rendered perfectly and
-     did nothing.
+     A regression guard, from a real one: for a day an invisible layer covered
+     two controls on the listen sheet because their slots were not lifted above
+     it. They rendered perfectly and did nothing. Since 2026-11-30 the picture
+     lies under the row and an effect's canvas over the picture, so the row's
+     controls are the ones to hit-test.
 
      `trial: true` is the whole point of this block. It runs Playwright's
      actionability checks — visible, stable, ENABLED, and HIT-TESTABLE at the
@@ -235,14 +235,14 @@ test('a digital session deals, chooses, and writes the same two columns', async 
 
   const sheetNow = page.getByRole('dialog', { name: label(locale, 'session.listen.immersiveTitle') });
   await expect(sheetNow).toBeVisible({ timeout: 15_000 });
-  await sheetNow.getByRole('button', { name: label(locale, 'session.listen.questionHelp'), exact: true })
+  await sheetNow.getByRole('button', { name: label(locale, 'session.focus.instructionShow'), exact: true })
     .click({ trial: true });
-  /* THE TRANSPORT, BY THE PART OF ITS NAME THAT DOES NOT MOVE. It announces
-     "Play , Your music" or "Pause , Your music" depending on whether anything
-     is playing — and whether anything is playing is not what this block is
-     about. Matching on `Pause` passed in German and timed out in English for
-     that reason alone, which is the two-locale run earning its keep. */
-  await sheetNow.getByRole('button', { name: new RegExp(label(locale, 'session.listen.track')) })
+  /* THE TRANSPORT, BY EITHER OF ITS NAMES: it is Play or Pause depending on
+     whether anything is playing, and that is not what this block is about. */
+  await sheetNow.getByRole('button', {
+    name: new RegExp(`^(${label(locale, 'session.listen.play')}|${label(locale, 'session.listen.pause')})$`),
+  }).click({ trial: true });
+  await sheetNow.getByRole('button', { name: label(locale, 'session.listen.immersiveClose'), exact: true })
     .click({ trial: true });
 
   /* ── AND THE ROW ────────────────────────────────────────────────────────

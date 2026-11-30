@@ -60,7 +60,7 @@ import { SessionListen } from '../components/SessionListen';
 import { SessionPlay } from '../components/SessionPlay';
 import { openPlaySheet } from '../lib/playSheet';
 import { dialogOf, drillOf, layerAbove, layersOf, useLayers } from '../lib/layers';
-import { initialClock, playSeconds, showContinue } from '../instruments/engine/clock';
+import { initialClock, playSeconds } from '../instruments/engine/clock';
 import type { ClockState } from '../instruments/engine/clock';
 import { useMotionPermission } from '../lib/useMotionPermission';
 import { readMotionWanted, writeMotionWanted } from '../lib/motionWanted';
@@ -1479,17 +1479,29 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
        says the exercise's own `play_cta` („Zur Harfe“), once the person has
        started it says *Weiterspielen*. *Weiter zum Reflektieren* stands
        beside it as the secondary. */
-    const canGoOn = showContinue(playClock);
+    /* ── AND SINCE 2026-11-30, THE FOCUS SHEET'S RULES ─────────────────────
+       Mirroring the listen overview (Ben's comments on Figma 375:9175): once
+       the person has played, „Bereit zum Reflektieren?“ is offered as the
+       SECONDARY while the timer runs — the gate is soft — and at 0:00 it
+       takes the primary, with *Weiterspielen* stepping down beside it. */
     const started = playClock.phase !== 'unstarted';
+    const done = playClock.phase === 'expired';
+    const reflect = (
+      <Button variant={done ? 'primary' : 'secondary'} onClick={finishPlay}>
+        {t('session.focus.reflect')}
+      </Button>
+    );
     actions = (
       <>
         {back}
-        {canGoOn && (
-          <Button variant="secondary" onClick={finishPlay}>{t('session.play.continue')}</Button>
-        )}
-        <Button onClick={() => openPlaySheet(navigate, location.search, location.state)}>
+        {started && !done && reflect}
+        <Button
+          variant={done ? 'secondary' : 'primary'}
+          onClick={() => openPlaySheet(navigate, location.search, location.state)}
+        >
           {started ? t('session.play.keepPlaying') : (instrument?.playCta ?? '')}
         </Button>
+        {done && reflect}
       </>
     );
   } else if (state.step === 'listen') {

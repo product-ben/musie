@@ -89,16 +89,17 @@ const CHROME: Record<StepId, (shape: ChromeShape) => ChromeCopy> = {
   }),
 
   /* The listen step's forward action is two words depending on the gate, and
-     the locked one is what somebody arriving sees first. */
+     the locked one is what somebody arriving sees first. Since 2026-11-30 the
+     open one is the focus sheet's „Bereit zum Reflektieren?“, everywhere. */
   listen: () => ({
-    continueLabel: { key: 'session.listen.start' },
+    continueLabel: { key: 'session.focus.reflect' },
     secondaryLabel: { key: 'session.listen.startLocked' },
   }),
 
   /* The instruments' step: the CTA that opens the sheet is the exercise's own
      (`exercise_i18n.play_cta`); the way on, inside the sheet, is chrome. */
   play: () => ({
-    continueLabel: { key: 'session.play.continue' },
+    continueLabel: { key: 'session.focus.reflect' },
   }),
 
   reflect: () => ({

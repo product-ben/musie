@@ -17,7 +17,9 @@ import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Sheet } from '../src/Sheet';
 import type { SheetPage } from '../src/Sheet';
+import { Info, Pause } from 'lucide-react';
 import { Button } from '../src/Button';
+import { IconButton } from '../src/IconButton';
 import { singlePane } from './_decorators';
 
 /* The five pictures the first consumer walks, as blocks of colour: the real
@@ -108,11 +110,15 @@ const meta = {
           'while going on is the only thing to do, and steps down the moment the sheet’s',
           'own CTA lights up. Back is derived one rung below forward and is never louder.',
           '',
-          '**A page marked `media` switches the dots to their white tone**, paints the',
-          'sheet’s field in `--surface-inverse` out to the viewport edge — past Lightbox’s',
-          'own insets, so the gutter is part of the same surface — and re-tints the close',
-          'control and the chevrons in inverse ink. A walk that opens on copy and',
-          'continues over artwork changes all of that as it moves.',
+          '**A page marked `media` makes the frame a card** in the window’s shape — taller',
+          'than wide: the whole height, at most 9:16; wider: 16:9 — with `--radius-media`',
+          'corners (Ben, 2026-11-30). While a picture is the current page the dots take',
+          'their white tone and the head (bar and X) the dark palette.',
+          '',
+          '**The focus-sheet layout, for every sheet** (Ben, 2026-11-30): a head row over',
+          'the frame’s top edge (`progress`, then the X), and a foot row at the bottom —',
+          '`lead` at the start, `foot` and the paging at the end — with the `instruction`',
+          'sliding up under it from below the screen.',
           '',
           '**Three rows, two of them promises.** `header` is pinned to the top and `foot`',
           'to the bottom in EVERY variant — paged or single, with a picture or without —',
@@ -334,20 +340,73 @@ export const WithStage: Story = {
   ),
 };
 
-/**
- * `density="compact"`: the header up to `--sp-4`, the foot down to `--sp-3` —
- * the marimba's experiment, which bought its bars their height this way.
- */
-export const Compact: Story = {
-  render: () => (
+/** A clock for the stories' bars: ninety seconds, looping. */
+function useDemoProgress() {
+  const start = React.useRef(performance.now());
+  return React.useCallback(() => {
+    const seconds = ((performance.now() - start.current) / 1000) % 90;
+    const left = Math.ceil(90 - seconds);
+    return { share: seconds / 90, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` };
+  }, []);
+}
+
+const PICTURE = (
+  <div
+    aria-hidden="true"
+    style={{ position: 'absolute', inset: 0, background: 'linear-gradient(160deg, #1b4f72, #117a65 55%, #7d6608)' }}
+  />
+);
+
+/** The focus sheet's bottom row and instruction, shared by the three below. */
+function FocusSheet({ variant }: { variant: 'picture' | 'text' | 'stage' }) {
+  const [instruction, setInstruction] = React.useState(false);
+  const read = useDemoProgress();
+  const reflect = <Button variant="secondary" size="min" onClick={() => {}}>Ready to reflect?</Button>;
+  return (
     <Sheet
-      {...LABELS}
+      title="Listening"
+      closeLabel="End listening"
       open
       onOpenChange={() => {}}
-      density="compact"
-      stage={<Strings />}
-      header={<h2 style={{ margin: 0 }}>Play until you feel calm.</h2>}
-      foot={<Button onClick={() => {}}>Continue to reflection</Button>}
-    />
-  ),
-};
+      progress={{ label: 'Minimum time', read }}
+      media={variant === 'picture' ? { layer: PICTURE } : undefined}
+      stage={variant === 'stage' ? <Strings /> : undefined}
+      lead={<IconButton glyph={Pause} label="Pause" tooltip={false} onClick={() => {}} />}
+      foot={variant === 'text' ? reflect : (
+        <Button
+          variant="ghost"
+          size="min"
+          leadingIcon={Info}
+          aria-expanded={instruction}
+          onClick={() => setInstruction((open) => !open)}
+        >
+          {instruction ? 'Hide the instructions' : 'What should I do?'}
+        </Button>
+      )}
+      instruction={variant === 'text' ? undefined : {
+        open: instruction,
+        text: <p style={{ margin: 0 }}>As you listen, notice what picture forms in your mind’s eye.</p>,
+        action: reflect,
+      }}
+    >
+      {variant === 'text' && (
+        <h2 style={{ margin: 0 }}>Bring your attention to your feet, and slowly upwards.</h2>
+      )}
+    </Sheet>
+  );
+}
+
+/**
+ * THE FOCUS SHEET, 2026-11-30 — a picture. The frame is a card in the
+ * window's shape (taller than wide: the whole height, at most 9:16; wider:
+ * 16:9) with `--radius-media` corners; the bar and the X lie over its top
+ * edge in the dark palette. The instruction rises from below the screen and
+ * masks the card from below.
+ */
+export const FocusPicture: Story = { render: () => <FocusSheet variant="picture" /> };
+
+/** The same sheet with words in the frame instead of a picture: full width. */
+export const FocusText: Story = { render: () => <FocusSheet variant="text" /> };
+
+/** An instrument behind everything; the bar and the X over it. */
+export const FocusStage: Story = { render: () => <FocusSheet variant="stage" /> };

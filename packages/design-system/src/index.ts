@@ -150,8 +150,10 @@ export type { ImageProps } from './Image';
 export { RadioImage } from './RadioImage';
 export type { RadioImageProps, RadioImageOption } from './RadioImage';
 
-export { Sheet } from './Sheet';
-export type { SheetProps, SheetPage, SheetContentAlign, SheetDensity } from './Sheet';
+export { Sheet, SheetPicture } from './Sheet';
+export type { SheetProps, SheetPage, SheetContentAlign, SheetMedia, SheetProgress, SheetInstruction } from './Sheet';
+export { ProgressBar } from './ProgressBar';
+export type { ProgressBarProps, ProgressBarReading, ProgressBarTone } from './ProgressBar';
 
 export { Logo } from './Logo';
 export type { LogoProps, LogoSize, LogoVariant } from './Logo';

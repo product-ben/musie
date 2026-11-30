@@ -27,6 +27,32 @@ The copy, the transport, the question to hold while it plays, and the way on.
 The control is labelled with the verb. Its accessible name is *"Your track"* —
 which is not a title standing in for one, it is what the control **is**.
 
+## The focus sheet (2026-11-30)
+
+Pressing play opens the step's full-screen sheet, and the piece plays in there.
+Since 30 November it is the layout Ben tried in the experiment
+`/experiments/focus-sheet/`:
+
+- **With a card on screen** (digital mode) the card fills the sheet, cropped to
+  the window's shape: taller than wide, the whole height (at most 9:16); wider
+  than tall, 16:9. You can **play with the picture**. Each browser tab draws one
+  of four effects at random (Wasser, Morphen, Farbe verrühren, Marmorieren), and
+  the pen in the corner lets you pick another one, or none (*Gar nicht*).
+- **Without a card on screen** (every listening exercise, and a card held in
+  your hand) the step's words fill the sheet in large type. *Skip the intro*
+  and *Mute the sounds* sit directly under the text.
+- **The minimum time is a thin bar** across the top, beside the X. Tap it, or
+  hover over it, to see how much is left.
+- **One row at the bottom:** play or pause on the left, the way on on the
+  right. While the minimum runs, *Bereit zum Reflektieren?* waits inside
+  *Was sollte ich machen?*. Once it is met it becomes the main button.
+
+The overview shows the same words as the sheet. Where the exercise rotates
+questions, it adds this run's question and the button that turns it down.
+The overview is the only place a question can be turned down. After you have
+been in the sheet, the overview's *Bereit zum Reflektieren?* is enabled as a
+secondary button even before the minimum is reached, because the gate is soft.
+
 ## The gate
 
 The reflection unlocks after `listen_gate_seconds`, which **varies by
@@ -82,6 +108,7 @@ the answer away through the back door.
 | | |
 |---|---|
 | `components/SessionListen.tsx` | the step |
+| `picturePlay/` | the four picture effects (WebGL 2) and the per-tab draw |
 | `lib/audio.ts` | the signed URL, and `useMix` |
 | `lib/reveal.ts` | the client half of the reveal |
 | `lib/mixer.ts` | the two-stream mix (listening exercises) |

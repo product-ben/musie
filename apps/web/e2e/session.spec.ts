@@ -171,7 +171,7 @@ test('a whole session lands in Postgres', async ({ page }, testInfo) => {
     });
     await expect(locked).toBeDisabled();
 
-    const onwards = page.getByRole('button', { name: label(locale, 'session.listen.start'), exact: true });
+    const onwards = page.getByRole('button', { name: label(locale, 'session.focus.reflect'), exact: true });
 
     await transport.click();
     /* WAIT FOR PLAYBACK TO ACTUALLY START BEFORE RUNNING THE CLOCK. `play()`
