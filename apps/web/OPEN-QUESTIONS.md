@@ -13488,3 +13488,18 @@ of the entry above, which gave a phone held sideways a 169 px sliver.
   rotation there and back; tablet portrait 524×932; desktop 1440×900 →
   1408×792; a tall 900×1200 window → 623×1108. The foot takes the card's
   width throughout.
+
+### Follow-up, 2026-11-30 — the X waits for the menu; one row on wide screens
+
+Ben: disable the X while the menu is on the card; on desktop and tablet held
+sideways, the question and „Bereit zum Reflektieren?“ in one row.
+
+- **The X is disabled while the menu is open** — the checkmark is the way
+  out of the menu. Measured: enabled before, disabled with the menu open (a
+  forced click closes nothing), enabled again after.
+- **One row** where the window is landscape AND at least 1024 px (--bp-lg,
+  „tablet landscape“): question left, button right, centred on each other.
+  A phone held sideways is landscape too but stays stacked — Ben named
+  desktop and tablet, and at 852 px the row would squeeze the question.
+  Measured: one row at 1024×768 and 1440×900; stacked at 393×852, 852×393
+  and 768×1024.

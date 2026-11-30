@@ -215,6 +215,26 @@
   padding: 0 var(--sp-4) var(--sp-4);
 }
 
+/* Desktop and tablet held sideways (Ben, 2026-11-30): the question and
+   „Bereit zum Reflektieren?“ in one row. Landscape AND at least 1024 px
+   (--bp-lg, „tablet landscape“), so a phone held sideways — landscape too,
+   but too narrow for both — keeps them stacked. */
+@media (orientation: landscape) and (min-width: 1024px) {
+  .musie-hoeren__instruction {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .musie-hoeren__instruction > p {
+    flex: 1 1 auto;
+  }
+
+  .musie-hoeren__instruction > .musy-btn {
+    flex: none;
+  }
+}
+
 .musie-hoeren__instruction > p {
   margin: 0;
   font-family: var(--type-heading-md-family);

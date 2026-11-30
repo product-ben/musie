@@ -255,8 +255,10 @@ export function Hoeren({
               <div ref={fillRef} className="musie-hoeren__fill" />
             </div>
             {/* „ONLY dark palette inside image“ */}
+            {/* Disabled while the menu covers the picture (Ben, 2026-11-30):
+                the checkmark is the way out of the menu, not the X. */}
             <div className="musie-hoeren__on-image" data-theme="dark">
-              <IconButton glyph={X} label="Hören beenden" tooltip={false} onClick={onClose} />
+              <IconButton glyph={X} label="Hören beenden" tooltip={false} disabled={menuOpen} onClick={onClose} />
             </div>
           </div>
           {/* Bottom right: the reset above the pen; the pen always there, a
