@@ -15,7 +15,10 @@ export interface Player {
   ready: boolean;
   playing: boolean;
   ended: boolean;
+  /** From `timeupdate`: a few times a second — enough for logic, not for drawing. */
   position: number;
+  /** The element's time right now, for drawing every frame. */
+  time: () => number;
   play: () => void;
   pause: () => void;
 }
@@ -70,5 +73,7 @@ export function usePlayer(src: string): Player {
     audioRef.current?.pause();
   }, []);
 
-  return { ready, playing, ended, position, play, pause };
+  const time = React.useCallback(() => audioRef.current?.currentTime ?? 0, []);
+
+  return { ready, playing, ended, position, time, play, pause };
 }

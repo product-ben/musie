@@ -1,55 +1,56 @@
 /**
  * THE NEW LISTENING VIEW — Figma „Achtsame Pause · Hören · digitale Karte ·
- * Anweisung an“ (Layer 1 file, page 30), with Ben's comments and annotations,
- * 2026-11-27. Quick and dirty, to be tried on a phone; it replaces the
- * immersive Sheet in this experiment only.
+ * Anweisung an“ (Layer 1 file, page 30), with Ben's comments and annotations.
+ * Quick and dirty, to be tried on a phone; it replaces the immersive Sheet in
+ * this experiment only.
  *
- *   · The card fills what the layout leaves it, cropped (cover), corners 32 px.
- *     Progress bar and X lie over its top edge at Figma's exact insets
- *     („consider spacing here“, „consider the exact gap“): 10 px from the top,
- *     22 px from the left, 11 px from the right — so the bar starts 22 px in
- *     and the X's glyph ends 23 px in.
+ *   · The card, cropped (cover), corners 32 px. Progress bar and X lie over its
+ *     top edge at Figma's exact insets: 10 px from the top, 22 px from the
+ *     left, 11 px from the right.
  *   · „ONLY dark palette inside image“: everything laid on the picture — X,
  *     pen, reset, and the menu that replaces the picture — sits under
- *     `data-theme="dark"`, so every token it reads is the dark one.
+ *     `data-theme="dark"`.
  *   · The track is „bg with opacity“: rgb(199 204 192 / 0.7).
- *   · „this is sticky to the bottom of the screen“: the action row — and the
- *     instruction under it, when open — sit at the bottom edge.
- *   · „Image mask: if the panel on the bottom is open, the image gets masked“.
- *   · Pause is an icon button.
+ *   · The action row — and the instruction under it, when open — sit at the
+ *     bottom edge; opening the instruction masks the picture.
+ *
+ * ── THE CARD'S SHAPE (Ben, 2026-11-30) ───────────────────────────────────
+ * „Das Bild bleibt bis zu Tablet Landscape in 16:9, dann wechseln wir auf
+ * 9:16.“ Read as height : width, because the phone's card — portrait — is
+ * what „bleibt“ keeps: below 1280 px (the design system's --bp-xl, „desktop“;
+ * --bp-lg 1024 is „tablet landscape / small laptop“) the card fills the
+ * height and is at most 9 wide for 16 tall, centred — a phone keeps its
+ * full-height card, a tablet gets a portrait card. From 1280 px it is 16 wide
+ * for 9 tall, as large as fits. The action row and instruction take the
+ * card's width.
+ *
+ * ── THE PROGRESS BAR IS DRAWN EVERY FRAME (2026-11-30) ───────────────────
+ * Ben: „sollte durchgängig Fortschritt zeigen, aktuell sieht es laggy aus“.
+ * It followed `timeupdate`, which fires a few times a second (less on iOS),
+ * with a 250 ms transition between — steps. Now an animation frame reads the
+ * element's own clock and sets the width directly, without React.
  *
  * ── THE PICTURE CAN BE PLAYED WITH ───────────────────────────────────────
- * Over the card lies one of four effects from „Mit dem Bild spielen“ in an
- * iframe. The card `<img>` stays underneath and shows until the effect draws.
+ * One of four effects from „Mit dem Bild spielen“ lies over the card in an
+ * iframe. The pen (bottom right, always) opens a menu that replaces the
+ * picture — a legend and a radio group; while it is open the pen is a
+ * checkmark (Ben, 2026-11-30). The reset stands above the pen once the
+ * picture was touched, until it is pressed or the effect has healed.
  *
- * CHOOSING THE EFFECT (Ben, 2026-11-30): „Where we currently see the reset
- * icon button, we display (always) an edit pen icon button. Clicking it opens
- * a context menu where the user can choose between the visualisation options.
- * The reset icon button is displayed above it. The context (label & radio
- * group) menu replaces the image.“ So the pen is always bottom right; it
- * toggles a panel that covers the picture with a legend and a radio group;
- * choosing a row switches the effect and closes the panel. The effect under
- * the panel keeps running, so closing without a choice returns to exactly
- * what was played.
- *
- * THE RESET (annotation: „a reset button to reset the image. Only appears
- * when the user has manipulated the image“) now stands ABOVE the pen. The
- * effect page reports each touch and release by `postMessage`; the button
- * shows on the first touch and goes on reset — or by itself once an effect
- * that heals on its own has had time to (`Effect.settleMs`). Marmorieren
- * never heals, so there it stays. Hidden while the menu covers the picture.
- *
- * THE MASK IS A MASK. Card and effect sit in a LAYER as tall as the card is
- * with the instruction closed; opening the instruction shortens the box and
- * the layer is cut off at the bottom — nothing rescales, so the effect keeps
- * what was played.
+ * ── REFLECT FROM HERE (Figma 375:9175, Ben's comments) ───────────────────
+ *   · While the timer runs, the open instruction carries „Bereit zum
+ *     Reflektieren?“ as a SECONDARY button under its text.
+ *   · „Sobald der Timer fertig ist, wird der Info-Button zum Icon-Button
+ *     links, stattdessen kommt rechts der Reflect-Button“ — PRIMARY, with an
+ *     arrow.
  */
 import * as React from 'react';
-import { Info, Pause, Pencil, Play, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, Check, Info, Pause, Pencil, Play, RotateCcw, X } from 'lucide-react';
 import { Button, IconButton, RadioGroupText } from '@musie/design-system';
 import { EFFECTS, effectById, effectUrl } from './effect';
 import type { Effect } from './effect';
 import type { Player } from './player';
+import { REFLECT_LABEL } from './reflect';
 
 export interface HoerenProps {
   imageSrc: string;
@@ -59,8 +60,11 @@ export interface HoerenProps {
   /** The person chose another in the menu. */
   onEffectChange: (effect: Effect) => void;
   instruction: string;
-  /** 0–1: the share of the minimum time listened. */
-  progress: number;
+  /** The minimum, in seconds — what the bar fills towards. */
+  gateSeconds: number;
+  /** The minimum is reached: reflecting becomes the way on. */
+  gateMet: boolean;
+  onReflect: () => void;
   player: Player;
   onClose: () => void;
 }
@@ -77,41 +81,71 @@ function isEffectMessage(data: unknown): data is EffectMessage {
 }
 
 const MENU_ID = 'musie-hoeren-effects';
-
 const OPTIONS = EFFECTS.map((effect) => ({ value: effect.id, label: effect.name }));
 
+/** From here the card turns landscape (--bp-xl). */
+const WIDE = '(min-width: 1280px)';
+
+interface CardSize {
+  width: number;
+  /** As tall as the card is with the instruction CLOSED; the open instruction masks it. */
+  height: number;
+}
+
 export function Hoeren({
-  imageSrc, imageAlt, effect, onEffectChange, instruction, progress, player, onClose,
+  imageSrc, imageAlt, effect, onEffectChange, instruction, gateSeconds, gateMet, onReflect, player, onClose,
 }: HoerenProps) {
   const [showInstruction, setShowInstruction] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
-  /* The layer's height: what the card's box is with the instruction CLOSED.
-     Null until measured, and then the layer simply fills the box. */
-  const [layerHeight, setLayerHeight] = React.useState<number | null>(null);
+  const [card, setCard] = React.useState<CardSize | null>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const actionsRef = React.useRef<HTMLDivElement>(null);
   const frameRef = React.useRef<HTMLIFrameElement>(null);
+  const fillRef = React.useRef<HTMLDivElement>(null);
 
-  /* COMPUTED FROM THE VIEW, NOT FROM THE BOX: the view's inner height minus
-     the gap and the action row. So the instruction opening and closing does
-     not move it by even a pixel — a pixel would restart the effect. Again
-     only when the view itself resizes. */
+  /* THE CARD'S SIZE, from the view: its inner box minus the gap and the
+     action row is what the card may take with the instruction closed. The
+     instruction opening does not move it by a pixel — a pixel would restart
+     the effect — because it is not part of the sum. */
   React.useEffect(() => {
     const root = rootRef.current;
     if (root === null) return undefined;
     const update = () => {
       const style = getComputedStyle(root);
-      const inner = root.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
+      const innerW = root.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+      const innerH = root.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
       const gap = Number.parseFloat(style.rowGap) || 0;
       const actions = actionsRef.current?.getBoundingClientRect().height ?? 0;
-      setLayerHeight(Math.round(inner - gap - actions));
+      const room = Math.max(0, innerH - gap - actions);
+      if (window.matchMedia(WIDE).matches) {
+        const width = Math.round(Math.min(innerW, (room * 16) / 9));
+        setCard({ width, height: Math.round((width * 9) / 16) });
+      } else {
+        setCard({ width: Math.round(Math.min(innerW, (room * 9) / 16)), height: Math.round(room) });
+      }
     };
     const observer = new ResizeObserver(update);
     observer.observe(root);
     update();
     return () => observer.disconnect();
   }, []);
+
+  /* The bar, every frame, from the element's own clock. */
+  const { time } = player;
+  React.useEffect(() => {
+    let frame = 0;
+    const draw = () => {
+      const fill = fillRef.current;
+      if (fill !== null) {
+        const share = gateSeconds > 0 ? Math.min(1, Math.max(0, time() / gateSeconds)) : 0;
+        fill.style.inlineSize = `${share * 100}%`;
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [time, gateSeconds]);
 
   /* The effect page's touches: show the reset on a touch, and — for an effect
      that heals by itself — hide it again once it has had time to. A new
@@ -166,90 +200,123 @@ export function Hoeren({
   else if (player.ended) transport = { label: 'Nochmal hören', icon: Play, onClick: player.play };
   else transport = { label: 'Abspielen', icon: Play, onClick: player.play };
 
-  const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  const percent = Math.round(Math.min(1, Math.max(0, player.position / gateSeconds)) * 100);
+  const toggleInstruction = () => setShowInstruction((open) => !open);
+  const cardStyle = card === null ? undefined : ({
+    '--musie-card-w': `${card.width}px`,
+    '--musie-card-h': `${card.height}px`,
+  } as React.CSSProperties);
 
   return (
-    <div ref={rootRef} className="musie-hoeren" role="dialog" aria-modal="true" aria-label="Hören">
-      <div className="musie-hoeren__media">
-        <div
-          className="musie-hoeren__layer"
-          style={layerHeight === null ? undefined : { blockSize: `${layerHeight}px` }}
-        >
-          <img src={imageSrc} alt={imageAlt} />
-          <iframe
-            /* A new effect is a new page: keyed, so it starts from the card. */
-            key={effect.id}
-            ref={frameRef}
-            className="musie-hoeren__effect"
-            src={effectUrl(effect, imageSrc)}
-            title={`Mit dem Bild spielen: ${effect.name}`}
-          />
-        </div>
-        {/* „The context (label & radio group) menu replaces the image.“ */}
-        {menuOpen && (
-          <div id={MENU_ID} className="musie-hoeren__menu" data-theme="dark">
-            <RadioGroupText
-              name="effekt"
-              legend="Wie möchtest du mit dem Bild spielen?"
-              options={OPTIONS}
-              value={effect.id}
-              onValueChange={choose}
-              onOptionActivate={() => setMenuOpen(false)}
-              emptyLabel="Keine Möglichkeiten"
+    <div ref={rootRef} className="musie-hoeren" role="dialog" aria-modal="true" aria-label="Hören" style={cardStyle}>
+      <div className="musie-hoeren__stage">
+        <div className="musie-hoeren__media">
+          <div className="musie-hoeren__layer">
+            <img src={imageSrc} alt={imageAlt} />
+            <iframe
+              /* A new effect is a new page: keyed, so it starts from the card. */
+              key={effect.id}
+              ref={frameRef}
+              className="musie-hoeren__effect"
+              src={effectUrl(effect, imageSrc)}
+              title={`Mit dem Bild spielen: ${effect.name}`}
             />
           </div>
-        )}
-        <div className="musie-hoeren__head">
-          <div
-            className="musie-hoeren__progress"
-            role="progressbar"
-            aria-label="Mindestzeit"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-          >
-            <div className="musie-hoeren__fill" style={{ inlineSize: `${percent}%` }} />
-          </div>
-          {/* „ONLY dark palette inside image“ */}
-          <div className="musie-hoeren__on-image" data-theme="dark">
-            <IconButton glyph={X} label="Hören beenden" tooltip={false} onClick={onClose} />
-          </div>
-        </div>
-        {/* Bottom right: the reset above the pen; the pen always there. */}
-        <div className="musie-hoeren__corner musie-hoeren__on-image" data-theme="dark">
-          {touched && !menuOpen && (
-            <IconButton glyph={RotateCcw} label="Bild zurücksetzen" tooltip={false} onClick={reset} />
+          {/* „The context (label & radio group) menu replaces the image.“ */}
+          {menuOpen && (
+            <div id={MENU_ID} className="musie-hoeren__menu" data-theme="dark">
+              <RadioGroupText
+                name="effekt"
+                legend="Wie möchtest du mit dem Bild spielen?"
+                options={OPTIONS}
+                value={effect.id}
+                onValueChange={choose}
+                onOptionActivate={() => setMenuOpen(false)}
+                emptyLabel="Keine Möglichkeiten"
+              />
+            </div>
           )}
-          <IconButton
-            glyph={Pencil}
-            label="Mit dem Bild spielen: auswählen"
-            tooltip={false}
-            aria-expanded={menuOpen}
-            aria-controls={menuOpen ? MENU_ID : undefined}
-            onClick={() => setMenuOpen((open) => !open)}
-          />
+          <div className="musie-hoeren__head">
+            <div
+              className="musie-hoeren__progress"
+              role="progressbar"
+              aria-label="Mindestzeit"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
+              <div ref={fillRef} className="musie-hoeren__fill" />
+            </div>
+            {/* „ONLY dark palette inside image“ */}
+            <div className="musie-hoeren__on-image" data-theme="dark">
+              <IconButton glyph={X} label="Hören beenden" tooltip={false} onClick={onClose} />
+            </div>
+          </div>
+          {/* Bottom right: the reset above the pen; the pen always there, a
+              checkmark while its menu is open. */}
+          <div className="musie-hoeren__corner musie-hoeren__on-image" data-theme="dark">
+            {touched && !menuOpen && (
+              <IconButton glyph={RotateCcw} label="Bild zurücksetzen" tooltip={false} onClick={reset} />
+            )}
+            <IconButton
+              glyph={menuOpen ? Check : Pencil}
+              label={menuOpen ? 'Auswahl schließen' : 'Mit dem Bild spielen: auswählen'}
+              tooltip={false}
+              aria-expanded={menuOpen}
+              aria-controls={menuOpen ? MENU_ID : undefined}
+              onClick={() => setMenuOpen((open) => !open)}
+            />
+          </div>
         </div>
       </div>
       <div className="musie-hoeren__foot">
         <div ref={actionsRef} className="musie-hoeren__actions">
-          <IconButton
-            glyph={transport.icon}
-            label={transport.label}
-            tooltip={false}
-            disabled={!player.ready}
-            onClick={transport.onClick}
-          />
-          <Button
-            variant="ghost"
-            size="min"
-            leadingIcon={Info}
-            aria-expanded={showInstruction}
-            onClick={() => setShowInstruction((open) => !open)}
-          >
-            {showInstruction ? 'Anweisung ausblenden' : 'Was sollte ich machen?'}
-          </Button>
+          <div className="musie-hoeren__lead">
+            <IconButton
+              glyph={transport.icon}
+              label={transport.label}
+              tooltip={false}
+              disabled={!player.ready}
+              onClick={transport.onClick}
+            />
+            {gateMet && (
+              <IconButton
+                glyph={Info}
+                label={showInstruction ? 'Anweisung ausblenden' : 'Was sollte ich machen?'}
+                tooltip={false}
+                aria-expanded={showInstruction}
+                onClick={toggleInstruction}
+              />
+            )}
+          </div>
+          {gateMet ? (
+            <Button variant="primary" size="min" leadingIcon={ArrowRight} onClick={onReflect}>
+              {REFLECT_LABEL}
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="min"
+              leadingIcon={Info}
+              aria-expanded={showInstruction}
+              onClick={toggleInstruction}
+            >
+              {showInstruction ? 'Anweisung ausblenden' : 'Was sollte ich machen?'}
+            </Button>
+          )}
         </div>
-        {showInstruction && <p className="musie-hoeren__instruction">{instruction}</p>}
+        {showInstruction && (
+          <div className="musie-hoeren__instruction">
+            <p>{instruction}</p>
+            {/* „So lange der Timer noch läuft, wird der Button in secondary
+                innerhalb der expandeten Section angezeigt.“ */}
+            {!gateMet && (
+              <Button variant="secondary" size="min" onClick={onReflect}>
+                {REFLECT_LABEL}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

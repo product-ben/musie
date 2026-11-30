@@ -48,6 +48,7 @@ import { Hoeren } from './Hoeren';
 import { usePlayer } from './player';
 import { SESSION_EFFECT, rememberEffect } from './effect';
 import type { Effect } from './effect';
+import { setReflectEarly } from './reflect';
 
 /** The view's token in the address — not `?focus`, which would open the step's own Sheet. */
 const HOEREN = 'hoeren';
@@ -123,13 +124,20 @@ function ListenPage() {
     if (!listened && player.position >= GATE_SECONDS) setListened(true);
   }, [listened, player.position]);
 
-  /* OUT WITH THE VIEW — on the falling edge only. */
+  /* OUT WITH THE VIEW — on the falling edge only. Having been in it is what
+     offers reflecting early on the overview (Figma 375:9175, src/reflect.ts). */
   const { pause } = player;
+  const [visited, setVisited] = React.useState(false);
   const wasOpen = React.useRef(open);
   React.useEffect(() => {
-    if (wasOpen.current && !open) pause();
+    if (wasOpen.current && !open) {
+      pause();
+      setVisited(true);
+    }
     wasOpen.current = open;
   }, [open, pause]);
+  /* Read by the patched overview button while the step renders, below. */
+  setReflectEarly(visited);
 
   /* IN WITH THE PRESS. Capture phase, so this runs before the transport's own
      onClick — and it STOPS the tap there, so the step never opens its Sheet.
@@ -150,8 +158,14 @@ function ListenPage() {
     else navigate(-1);
   }, [location.key, navigate]);
 
-  /* „Beginne zu reflektieren“ on the overview: there is no reflect step here. */
+  /* „Bereit zum Reflektieren?“ on the overview: there is no reflect step here. */
   const advance = React.useCallback(() => setEnded(true), []);
+
+  /* The same from inside the view: it closes the way its X does. */
+  const reflect = React.useCallback(() => {
+    setEnded(true);
+    close();
+  }, [close]);
 
   return (
     <div className="musie-session" onClickCapture={onClickCapture}>
@@ -162,7 +176,9 @@ function ListenPage() {
           effect={effect}
           onEffectChange={changeEffect}
           instruction={question.text?.listen ?? EXERCISE.name}
-          progress={player.position / GATE_SECONDS}
+          gateSeconds={GATE_SECONDS}
+          gateMet={listened}
+          onReflect={reflect}
           player={player}
           onClose={close}
         />,

@@ -58,6 +58,51 @@ function shims(): Plugin {
   };
 }
 
+/**
+ * THE OVERVIEW'S WAY ON, PATCHED AT BUILD TIME — src/reflect.ts says why.
+ * The real `SessionListen` keeps its button disabled until the minimum is
+ * met; here it reads the page's flag, and both states carry Ben's label.
+ * Exact text or a failed build: a silent miss would test the wrong thing.
+ */
+const LISTEN_STEP = path.join(APP_SRC, 'components', 'SessionListen.tsx');
+const REFLECT_MODULE = path.join(HERE, 'src', 'reflect.ts');
+const CTA = `        <Button
+          variant={met ? 'primary' : 'secondary'}
+          disabled={!met}
+          wrap
+          onClick={onAdvance}
+        >
+          {met ? t('session.listen.start') : t('session.listen.startLocked')}
+        </Button>`;
+const CTA_PATCHED = `        <Button
+          variant={met ? 'primary' : 'secondary'}
+          disabled={!met && !focusSheetReflectEarly()}
+          wrap
+          onClick={onAdvance}
+        >
+          {met || focusSheetReflectEarly() ? FOCUS_SHEET_REFLECT_LABEL : t('session.listen.startLocked')}
+        </Button>`;
+
+/* In `load`, not `transform`: the app's React plugin is a `pre` transform too
+   and runs first, so by `transform` the JSX is already compiled — measured,
+   the guard fired on the first try. `load` reads the file before anyone. */
+function reflectEarly(): Plugin {
+  return {
+    name: 'focus-sheet-reflect-early',
+    enforce: 'pre',
+    load(id) {
+      if (id.split('?')[0] !== LISTEN_STEP) return null;
+      this.addWatchFile(LISTEN_STEP);
+      const code = fs.readFileSync(LISTEN_STEP, 'utf8');
+      if (!code.includes(CTA)) {
+        this.error('focus-sheet: the overview button in SessionListen.tsx changed — update CTA in vite.config.ts');
+      }
+      const header = `import { reflectEarly as focusSheetReflectEarly, REFLECT_LABEL as FOCUS_SHEET_REFLECT_LABEL } from ${JSON.stringify(REFLECT_MODULE)};\n`;
+      return header + code.replace(CTA, CTA_PATCHED);
+    },
+  };
+}
+
 export default defineConfig(({ command }) =>
   mergeConfig(appConfig, {
     root: HERE,
@@ -66,7 +111,7 @@ export default defineConfig(({ command }) =>
        resolve exactly as on musie.org; the build lives under its own folder. */
     base: command === 'build' ? `/experiments/focus-sheet/${STAMP}/` : '/',
     publicDir: command === 'build' ? false : path.join(APP_ROOT, 'public'),
-    plugins: [shims()],
+    plugins: [shims(), reflectEarly()],
     server: { port: 5184, strictPort: true },
     preview: { port: 5185 },
     build: {

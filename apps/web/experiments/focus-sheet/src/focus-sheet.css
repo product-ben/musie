@@ -41,25 +41,35 @@
   color: var(--on-surface);
 }
 
-/* The card takes what the foot leaves it — which is the „mask“ when the
-   instruction opens. 32 px corners as drawn: no token holds 32 (xl 24,
-   2xl 40), and an experiment may say a number. */
-.musie-hoeren__media {
-  position: relative;
+/* The room above the foot. The card sits in it, centred, top-aligned. */
+.musie-hoeren__stage {
   flex: 1 1 0;
   min-block-size: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* The card: --musie-card-w × --musie-card-h, set by Hoeren.tsx from the room
+   and the breakpoint (portrait below 1280 px, 16:9 above). Never taller than
+   the room — so the open instruction, which takes room, masks it. 32 px
+   corners as drawn: no token holds 32 (xl 24, 2xl 40). */
+.musie-hoeren__media {
+  position: relative;
+  flex: none;
+  inline-size: var(--musie-card-w, 100%);
+  block-size: min(var(--musie-card-h, 100%), 100%);
   overflow: hidden;
   border-radius: 32px;
 }
 
-/* Card and effect, as tall as the box is with the instruction closed
-   (Hoeren.tsx sets the height). Anchored at the top, so opening the
-   instruction cuts it off at the bottom instead of rescaling it. */
+/* Card and effect, always the card's full height. Anchored at the top, so
+   the mask cuts them off at the bottom instead of rescaling them. */
 .musie-hoeren__layer {
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
-  block-size: 100%;
+  block-size: var(--musie-card-h, 100%);
 }
 
 .musie-hoeren__layer > img,
@@ -109,11 +119,13 @@
   background-color: rgb(199 204 192 / 0.7);
 }
 
+/* Its width is set every animation frame (Hoeren.tsx) — no transition, which
+   is what made it step. */
 .musie-hoeren__fill {
+  inline-size: 0;
   block-size: 100%;
   border-radius: var(--radius-full);
   background-color: var(--surface-raised);
-  transition: inline-size 250ms linear;
 }
 
 /* „ONLY dark palette inside image“: the wrappers carry data-theme="dark", so
@@ -159,30 +171,52 @@
   color: var(--on-surface);
 }
 
-/* At the bottom edge, always: the column's last child. */
+/* At the bottom edge, always: the column's last child — and as wide as the
+   card, so on a tablet's portrait card the row stands under the card. */
 .musie-hoeren__foot {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+  inline-size: var(--musie-card-w, 100%);
+  max-inline-size: 100%;
+  margin-inline: auto;
 }
 
 .musie-hoeren__actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+/* Pause, and once the timer is done the info icon beside it: 12 apart, as
+   drawn on 375:9069. */
+.musie-hoeren__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
 }
 
 /* Flush with the card's edges, as drawn: the min rung's baked-in margin
-   would push both buttons --sp-2 in. */
-.musie-hoeren__actions > .musy-btn {
+   would push the buttons --sp-2 in. */
+.musie-hoeren__actions > .musy-btn,
+.musie-hoeren__instruction > .musy-btn {
   margin: 0;
 }
 
-/* --sp-4 below the text as well as beside it, as drawn (the frame's own
-   padding comes on top). */
+/* --sp-4 below and beside, as drawn (the view's own padding comes on top);
+   the secondary „Bereit zum Reflektieren?“ under the text, the card inset
+   (24) apart, as on 375:9124. */
 .musie-hoeren__instruction {
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-inset-card);
   padding: 0 var(--sp-4) var(--sp-4);
+}
+
+.musie-hoeren__instruction > p {
+  margin: 0;
   font-family: var(--type-heading-md-family);
   font-size: var(--type-heading-md-size);
   font-weight: var(--type-heading-md-weight);

@@ -13427,3 +13427,45 @@ above it. The context (label & radio group) menu replaces the image.“
   switches the iframe and is stored; reset above the pen after a touch,
   hidden with the menu open; Escape closes the menu first; a reload keeps the
   choice; no 4xx, no console error. Not on a phone.
+
+### Follow-up, 2026-11-30 — checkmark, a smooth bar, reflect from listen, the card's shape
+
+Ben, on 261130-1149 (same version, not yet merged): the pen becomes a
+checkmark while the menu is open; the bar should move continuously, „aktuell
+sieht es laggy aus“; reflect reachable from listen, overview and focus, as his
+comments on Figma 375:9175 say; and „Das Bild bleibt bis zu Tablet Landscape
+in 16:9, dann wechseln wir auf 9:16“.
+
+- **Checkmark:** `Check` replaces `Pencil` while the menu is open, labelled
+  „Auswahl schließen“.
+- **The bar** followed `timeupdate` (a few times a second, less on iOS) with
+  a 250 ms transition — steps. Now an animation frame reads the element's
+  clock and sets the width directly. Measured: 61 frames in a second, 61
+  distinct widths.
+- **Reflect, per the comments:**
+  - focus, timer running, instruction open → secondary „Bereit zum
+    Reflektieren?“ under the text;
+  - focus, timer done → the instruction toggle becomes an info icon button
+    beside Pause, and a primary „Bereit zum Reflektieren?“ with an arrow
+    takes the right;
+  - overview, timer done → primary reflect, listen button secondary (what
+    `SessionListen` already does; only the label is Ben's);
+  - overview after leaving the focus sheet, timer running → the reflect
+    button secondary and ENABLED. `SessionListen` keeps it disabled until the
+    minimum, and `apps/web/src` is not edited for an experiment, so the
+    experiment's Vite config patches that one button when it LOADS the file
+    (`load`, not `transform`: the app's React plugin is a `pre` transform that
+    compiles the JSX first — the guard caught it). Exact text or the build
+    fails. Measured: the label is in the experiment's bundle and not in the
+    app's.
+  - Label: „Bereit zum Reflektieren?“ — Figma's „Zum“ lower-cased.
+- **The card's shape — an interpretation, check it.** Read as height : width,
+  because „bleibt“ keeps the phone's portrait card: below 1280 px (--bp-xl,
+  „desktop“; --bp-lg 1024 is „tablet landscape / small laptop“) the card
+  fills the height and is at most 9 wide for 16 tall, centred; from 1280 px
+  it is 16:9, as large as fits. The foot takes the card's width. Measured:
+  phone 361×760 (unchanged), tablet portrait 524×932, tablet landscape
+  380×676, 1279 px 398×708, desktop 1440 1408×792. If Ben meant width :
+  height, it is two numbers swapped in `Hoeren.tsx`.
+- Verified in Chromium; `pnpm check` and the full build green. Not on a
+  phone.
