@@ -1721,8 +1721,6 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
               error={cardError}
               /* The step draws; this is the write it asks for. */
               onDraw={() => void drawCard()}
-              sheetOpen={sheetOpen}
-              onSheetOpenChange={setSheetOpen}
             />
           )}
 

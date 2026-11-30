@@ -820,6 +820,7 @@
       "exercise": "body-scan-soundwalk",
       "locale": "de",
       "durationSeconds": 183,
+      "introUntil": "00:58",
       "mixed": "cut-body-scan-soundwalk-de-any-any-mixed-4343cfff.mp3",
       "voice": "cut-body-scan-soundwalk-de-any-any-voice-ed6246c4.mp3",
       "mixedSource": "BodyScan - mit Hintergrund.mp3",

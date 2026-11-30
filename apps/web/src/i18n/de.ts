@@ -582,9 +582,8 @@ export const de: Messages = {
   'session.intro.drawRandom': 'Zufällige Karte ziehen',
   'session.cards.title': 'Deine Karten',
   'session.cards.close': 'Karten schließen',
-  'session.cards.lead': 'Wenn du auf dem Handy unterwegs bist, drehe ins Breitformat. Dann sieh dir die fünf Karten an und atme zu jeder einmal ein und aus.',
+  'session.cards.lead': 'Sieh dir die fünf Karten an und atme zu jeder einmal ein und aus.',
   'session.cards.leadOne': 'Wenn du auf dem Handy unterwegs bist, drehe ins Breitformat. Sieh dir die Karte an und atme einmal ein und aus.',
-  'session.cards.first': 'Erstes Bild ansehen',
   'session.cards.next': 'Nächstes Bild',
   'session.cards.previous': 'Vorheriges Bild',
   'session.cards.dot': 'Bild {position} von {total}',
@@ -645,31 +644,6 @@ export const de: Messages = {
   /* Beschreibend, kein Satzzeichen-Deutsch: was zu sehen ist, in einem Satz.
      'Smartphone', weil 'Handy' in diesem Deck sonst nirgends steht. */
   'session.listen.infographicAlt': 'Eine Hand hält eine Karte über einen Tisch, daneben liegt ein Smartphone, aus dem Musik klingt.',
-
-  /* ── DIE APPARATUR DER ROTIERENDEN FRAGE ───────────────────────────────────
-     Ben's own wording, with one correction he approved: `30 S.` → `30 Sek.`.
-     `S.` is the abbreviation for *Seite*; the one for *Sekunden* is `Sek.`
-     (docs/GERMAN-UI-WRITING.md §7, and the same read that caught the em dash
-     in `route.session.title`).
-
-     `Gib der Frage 30 Sek. eine Chance` is 33 characters, which is why the
-     button passes `wrap` — at 320px with a German compound beside it there is
-     no second option (§5 of that file, step 3: accept the wrap).
-
-     `Fragen zurücksetzen` is a verb phrase and not `Zurücksetzen der Fragen`
-     (§3), and `Hilfe zur Frage zeigen` carries its verb because a screen
-     reader user hears the label and nothing else. */
-  /* ── EIN DRUCK — Ben, 2026-11-30 ─────────────────────────────────────────
-     „Hilf mir bitte“ ist weg („hat niemand geklickt“), und mit ihm die erste
-     Stufe der Leiter: die Frage abzulehnen ist ein Druck, auf der Übersicht.
-
-     `questionReroll` says the FRAGE does not work, not that the moment does.
-     It replaces *Das klappt für mich gerade nicht*, whose `gerade` put the
-     fault on the listener's hour; this one puts it on the question, which is
-     the honest reading and the one the rejection log is counting. */
-  'session.listen.questionReroll': 'Die Frage funktioniert für mich nicht',
-  'session.listen.questionExhausted': 'Keine weitere Frage übrig',
-  'session.listen.questionReset': 'Fragen zurücksetzen',
 
   /* ── DAS FOKUS-SHEET — 2026-11-30 ────────────────────────────────────────
      Aus dem Experiment /experiments/focus-sheet/ (Figma Seite 30, Bens

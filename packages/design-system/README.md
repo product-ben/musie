@@ -471,6 +471,13 @@ head row and asks Lightbox for none. Escape still closes the sheet.
 `closeDisabled` exists because the listen sheet's effect menu covers the
 picture and the X waits for it.
 
+### The chevrons are there from the first page
+
+Since the second round the card walk opens on its first card rather than on a
+page of words, so a paged sheet shows its paging from the start — previous
+disabled on the first page — and a card's pages keep the card's full height
+when the instruction opens, masked like a `media` layer.
+
 ### `density` is gone
 
 The focus-sheet layout puts the head and the foot as close to the edges as

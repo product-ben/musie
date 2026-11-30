@@ -958,43 +958,27 @@ export function SessionListen({
    */
   const questionText = question.text?.listen ?? null;
 
-  const listenWords = (
-    <>
-      <Markdown md={exercise.listenMd} />
-      {questionText !== null && <p className="musie-listen__question">{questionText}</p>}
-    </>
-  );
-
-  /* THREE STATES, `canSwap` read first: at the dead end there is no question
-     to turn down, only the way back to the start of the round (D16). */
-  const questionRow = question.rotates && (question.id !== null || question.exhausted) ? (
-    <div className="musie-question__swap">
-      <Button
-        variant="outline"
-        size="min"
-        wrap
-        disabled={!question.canSwap}
-        onClick={question.reject}
-      >
-        {question.canSwap ? t('session.listen.questionReroll') : t('session.listen.questionExhausted')}
-      </Button>
-      {!question.canSwap && (
-        <Button variant="outline" size="min" wrap leadingIcon={RotateCcw} onClick={question.reset}>
-          {t('session.listen.questionReset')}
-        </Button>
-      )}
-    </div>
-  ) : null;
+  /* ── THE QUESTION IS THE HEADLINE — Ben, 2026-11-30 (second round) ──────
+     „Get rid of the rotating questions as they are today and the button to
+     rotate them. Instead make the main headline the rotating questions.“
+     Where the exercise rotates (the two card exercises), this run's question
+     IS the step's headline, as `##`, so it goes through the same renderer and
+     typesetting as `listen_md`'s own heading did; the rotation is the draw
+     per session, and nothing on screen turns a question down. Every other
+     exercise keeps its `listen_md`. */
+  const listenWords = questionText === null
+    ? <Markdown md={exercise.listenMd} />
+    : <Markdown md={`## ${questionText}`} />;
 
   /**
    * ── THE FOCUS SHEET — Ben, 2026-11-30 ────────────────────────────────────
    * From the experiment /experiments/focus-sheet/ (Figma page 30, 375:9175),
    * on the design system's `Sheet`:
    *
-   *   · WITH A CARD ON SCREEN (digital mode): the card, cropped to the
+   *   · WITH A CARD (digital or in the hand, since the second round): the card, cropped to the
    *     window's shape, with an effect to play with on it; the words behind
    *     „Was sollte ich machen?“, sliding up from below.
-   *   · OTHERWISE (every listening exercise, and a card in the hand): the
+   *   · OTHERWISE (every listening exercise): the
    *     words themselves in the frame, large — and under them, „direkt unter
    *     dem Text“, the two controls this step keeps: skip the intro, and mute
    *     the sounds. No scrubber, no clock figure: the bar over the frame's top
@@ -1006,7 +990,11 @@ export function SessionListen({
    * the row's PRIMARY with an arrow, and the instruction's toggle becomes an
    * info icon beside the play button. The gate stays soft, as it always was.
    */
-  const pictureSrc = digital && card !== null && card.imageUrl !== null && card.imageUrl !== ''
+  /* THE PICTURE IN THE ANALOGUE RUN TOO (Ben, 2026-11-30, second round:
+     „zeige immer das Bild mit den Effekten, auch wenn der User die analoge
+     Version macht“): the card in the hand is the one scanned, and the sheet
+     shows it to play with all the same. */
+  const pictureSrc = card !== null && card.imageUrl !== null && card.imageUrl !== ''
     ? contentImageUrl(card.imageUrl)
     : null;
   const pictureAlt = card === null ? '' : card.imageAlt ?? t('session.cards.fallbackAlt', { code: card.code });
@@ -1262,7 +1250,6 @@ export function SessionListen({
           stage nothing has been listened to yet, so a question about what you
           are hearing has nothing to be asked about. */}
       {listenWords}
-      {questionRow}
 
       {/* ── THE PICTURE, BETWEEN THE WORDS AND THE CONTROLS — Ben, 2026-10-07 ─
           A card in one hand and the phone playing on the table: the whole

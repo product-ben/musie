@@ -33,13 +33,13 @@ Pressing play opens the step's full-screen sheet, and the piece plays in there.
 Since 30 November it is the layout Ben tried in the experiment
 `/experiments/focus-sheet/`:
 
-- **With a card on screen** (digital mode) the card fills the sheet, cropped to
+- **With a card** (digital, or the one in your hand) the card fills the sheet, cropped to
   the window's shape: taller than wide, the whole height (at most 9:16); wider
   than tall, 16:9. You can **play with the picture**. Each browser tab draws one
   of four effects at random (Wasser, Morphen, Farbe verrühren, Marmorieren), and
   the pen in the corner lets you pick another one, or none (*Gar nicht*).
-- **Without a card on screen** (every listening exercise, and a card held in
-  your hand) the step's words fill the sheet in large type. *Skip the intro*
+- **Without a card** (every listening exercise) the step's words fill the
+  sheet in large type. *Skip the intro*
   and *Mute the sounds* sit directly under the text.
 - **The minimum time is a thin bar** across the top, beside the X. Tap it, or
   hover over it, to see how much is left.
@@ -47,11 +47,17 @@ Since 30 November it is the layout Ben tried in the experiment
   right. While the minimum runs, *Bereit zum Reflektieren?* waits inside
   *Was sollte ich machen?*. Once it is met it becomes the main button.
 
-The overview shows the same words as the sheet. Where the exercise rotates
-questions, it adds this run's question and the button that turns it down.
-The overview is the only place a question can be turned down. After you have
-been in the sheet, the overview's *Bereit zum Reflektieren?* is enabled as a
-secondary button even before the minimum is reached, because the gate is soft.
+The overview shows the same words as the sheet. In the two card exercises
+the step's headline **is** the run's question: one of three, drawn per
+session, each with the invitation to play with the picture. Nothing on
+screen turns a question down any more. After you have been in the sheet, the
+overview's *Bereit zum Reflektieren?* is enabled as a secondary button even
+before the minimum is reached, because the gate is soft.
+
+The picture with its effects shows whenever the session has a card, digital
+or held in the hand. Bodyscan and Klangreise offer *Intro überspringen*
+beside the mute switch (Bodyscan's introduction ends at 0:58, Klangreise's at
+1:35).
 
 ## The gate
 

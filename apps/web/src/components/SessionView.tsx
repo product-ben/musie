@@ -36,9 +36,7 @@
  * become a deliberate act rather than a side effect of navigation.
  */
 import * as React from 'react';
-import { Image, Message } from '@musie/design-system';
-import type { LightboxOrigin } from '@musie/design-system';
-import { CardSheet } from './CardSheet';
+import { Message, SheetPicture, useViewportFill } from '@musie/design-system';
 import { Markdown } from './Markdown';
 import { useT } from '../i18n/localeContext';
 import { contentImageUrl } from '../lib/assets';
@@ -56,16 +54,15 @@ export interface SessionViewProps {
   error: string | null;
   /** Write the one card. Called once, on arrival, when there is none. */
   onDraw: () => void;
-  /** Whether the full-screen sheet is up — `?focus`, owned by the route. */
-  sheetOpen: boolean;
-  onSheetOpenChange: (open: boolean) => void;
 }
 
 export function SessionView({
-  card, hand, drawing, error, onDraw, sheetOpen, onSheetOpenChange,
+  card, drawing, error, onDraw,
 }: SessionViewProps) {
   const t = useT();
-  const origin = React.useRef<LightboxOrigin | null>(null);
+  /* The card takes the room down to the bottom of the window (less the
+     step's row): `useViewportFill` measures where it starts. */
+  const fillRef = useViewportFill<HTMLElement>();
 
   /* ONCE, AND ONLY WHILE THERE IS NOTHING. `drawing` is in the test rather
      than only in the dependency list: an effect that re-fires while its own
@@ -93,38 +90,22 @@ export function SessionView({
 
       {error !== null && <Message variant="error" headline={error} live="assertive" />}
 
+      {/* ── THE CARD, IN THE SHAPE OF THE ROOM IT HAS — Ben, 2026-11-30 ─────
+          (second round): „nimmt auch je nach available space das Hoch- oder
+          Querformat-Bild, der Expand-Button auf dem Bild verschwindet“. The
+          focus sheet's card rule, applied to the room under the step's words:
+          taller than wide, the whole height at most 9:16; wider than tall,
+          16:9 — cropped (cover), --radius-media corners. With nothing to
+          expand there is no sheet on this step any more. */}
       {card !== null && (
-        <figure className="musie-cardshow">
-          <Image
-            className="musie-cardshow__art"
-            src={contentImageUrl(card.imageUrl ?? '')}
-            alt={card.imageAlt ?? t('session.cards.fallbackAlt', { code: card.code })}
-            width={1200}
-            height={849}
-            /* The way to see it properly is ON the picture rather than a third
-               button in the action row, which is where it was. */
-            expand={{
-              label: t('session.view.expand'),
-              onClick: (event) => {
-                origin.current = event.currentTarget.getBoundingClientRect();
-                onSheetOpenChange(true);
-              },
-            }}
-            decoding="async"
-          />
+        <figure ref={fillRef} className="musie-cardshow">
+          <div className="musie-cardshow__frame">
+            <SheetPicture
+              src={contentImageUrl(card.imageUrl ?? '')}
+              alt={card.imageAlt ?? t('session.cards.fallbackAlt', { code: card.code })}
+            />
+          </div>
         </figure>
-      )}
-
-      {hand.length > 0 && (
-        <CardSheet
-          cards={hand}
-          open={sheetOpen}
-          onOpenChange={onSheetOpenChange}
-          origin={origin.current}
-          /* Closing is all the way on means here: the step's own row carries
-             *Weiter*, and the sheet is a look rather than a phase. */
-          onDone={() => onSheetOpenChange(false)}
-        />
       )}
     </>
   );

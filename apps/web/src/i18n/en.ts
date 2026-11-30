@@ -790,13 +790,11 @@ export const en = {
      full-screen picture would be the product labelling its own furniture. */
   'session.cards.title': 'Your cards',
   'session.cards.close': 'Close the cards',
-  /* The first screen of the sheet. The landscape line is a REQUEST and not an
-     orientation lock: the artwork is landscape and a portrait phone gives it a
-     third of the screen, but a locked orientation breaks the one person who
-     cannot turn their device and overrides a system preference. */
-  'session.cards.lead': 'If you are on your phone, turn it to landscape. Then look at the five cards and breathe in and out once with each of them.',
+  /* The walk's instruction, open when the sheet opens (2026-11-30). The
+     landscape line went the same day: the card takes the window's shape now,
+     so there is nothing to turn the phone for. */
+  'session.cards.lead': 'Look at the five cards and breathe in and out once with each of them.',
   'session.cards.leadOne': 'If you are on your phone, turn it to landscape. Look at the card and breathe in and out once.',
-  'session.cards.first': 'Look at the first image',
   'session.cards.next': 'Next image',
   'session.cards.previous': 'Previous image',
   /* `Dots` requires a name per mark (4.1.2) and renders as plain spans without
@@ -891,23 +889,6 @@ export const en = {
      said *the calm of an unnamed track* would be writing the step's copy a
      second time, in a place nobody can check it against the picture. */
   'session.listen.infographicAlt': 'A hand holding a card over a table, beside a phone lying flat with music drifting from it.',
-
-  /* ── THE ROTATING QUESTION'S APPARATUS ─────────────────────────────────────
-     The questions themselves are NOT here. They are content, keyed by question
-     id, in `src/content/questions.ts` — see that file's header for why, and
-     `docs/LISTENING-QUESTION-ITERATION.md` §5 for the argument.
-
-     These five are chrome: the app's own words ABOUT the apparatus, permanent,
-     and nobody else will ever supply them.
-
-
-  /* ONE PRESS since 2026-11-30, on the overview: „Hilf mir bitte“ went
-     („hat niemand geklickt“). The label says the QUESTION does not work,
-     rather than that this moment does not — which is what the rejection log
-     counts. */
-  'session.listen.questionReroll': 'This question isn’t working for me',
-  'session.listen.questionExhausted': 'No other question left',
-  'session.listen.questionReset': 'Reset questions',
 
   /* ── THE FOCUS SHEET'S OWN WORDS — 2026-11-30 ─────────────────────────────
      From the experiment /experiments/focus-sheet/ (Figma page 30, Ben's

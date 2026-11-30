@@ -13634,3 +13634,57 @@ and `showContinueInSheet` has no caller. Removing them touches the builder's
 feature list and two test files, which is a separate change.
 
 What I need from Ben: nothing; a cleanup for later.
+
+## Focus sheet, second round — Ben's six changes after testing (2026-11-30)
+
+Where: `src/content/questions.ts`, `SessionListen.tsx`, `CardSheet.tsx`,
+`SessionView.tsx`, `supabase/content/music.json` +
+`20261130155135_music_bodyscan_intro.sql`, `src/instruments/engine/answer.ts`
+and `host.ts`, `packages/design-system/src/Sheet.tsx`
+
+What I did:
+
+1. **The question is the headline.** The two card exercises' three questions
+   now carry Ben's three lines as their `listen` text, and the step's headline
+   on the overview and in the sheet IS the question. The reject button and
+   its keys are gone; the per-session draw (`nextQuestion`) is the rotation.
+   **Changed beyond the ask:** lq-03's `reflect` line says „gesehen“ instead
+   of „gespürt“, because its listen line now asks where you SEE the notes.
+   The helpers are untouched and shown nowhere in a run.
+2. **The five-card walk** opens on the first card with its words slid up
+   (instruction, open by default, toggled in the row). The chevrons show
+   from the first card, with previous disabled there, and „Weiter“ comes on
+   the last. New copy: „Sieh dir die fünf Karten an und atme zu jeder
+   einmal ein und aus.“ `session.cards.first` deleted. **Not done:** picture
+   effects on the walk's cards. „wie bei #1“ was read as the layout, not the
+   effects.
+3. **The view step** shows its card in the room it has (portrait at most
+   9:16, or 16:9, by the shape of that room), cropped, with no expand button,
+   so there is no sheet on that step any more. It reuses `SheetPicture`
+   outside a Sheet, which makes a general cover-picture component a request
+   (L14.3); not built.
+4. **The picture with effects in the analogue run too**, whenever the session
+   has a card.
+5. **Bodyscan gets „Intro überspringen“ beside the mute switch.** Its cut had
+   no mark. I put it at **0:58**: measured on the voice-only file, that is
+   where the voice resumes after its longest pause (8 s) in the first two
+   minutes. Not checked by ear. `music.json` → `pnpm music:migration` (cuts
+   only); `music.test.ts`'s „marks the Klangreise and nothing else“ became
+   „…at 1:35 and the Bodyscan at 0:58“. On a phone the two controls need
+   about 420 px and the column has 329, so they wrap there.
+6. **Instruments:**
+   - Pause stops Musie, both the answer that is sounding and the phrase it
+     was waiting on (`conversation.stop()` on running → paused, closing the
+     sheet included).
+   - The Play button at the start makes Musie open with four notes arching
+     above the lowest home degree (+2, +4, +3, +1), then the home chord,
+     strummed: five steps, the fifth a chord. It plays in **both modes**,
+     solo included, because the press asks for it. A first own note starts
+     the clock without it.
+   - The timings (520 ms steps, chord at 2.2 s) are by ear and unheard;
+     tune on a device. Four new host tests.
+
+What I need from Ben:
+- Is 0:58 where the Bodyscan's introduction ends?
+- Should the opening also play in solo?
+- Should the walk's cards get the effects?

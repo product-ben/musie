@@ -2395,32 +2395,6 @@
   --musie-focus-corner: calc(var(--sp-5) - (var(--target-primary) - var(--icon-size-md)) / 2);
 }
 
-/* The rotating question's one control, on the overview since 2026-11-30.
-   The `min` rung's baked-in margin is pulled back so the outline sits on the
-   copy's edge. */
-.musie-question__swap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-gap-related);
-  margin-inline-start: calc(var(--sp-2) * -1);
-}
-
-/* This run's question, under the step's own words — on the overview and in
-   the sheet alike (Ben: „immer dieselbe Frage/Instruction“). The body's
-   large step, in the page's own ink: it is the thing to hold. */
-.musie-listen__question {
-  margin: 0;
-  max-inline-size: var(--measure-body);
-  font-family: var(--type-body-lg-family);
-  font-size: var(--type-body-lg-size);
-  font-weight: var(--type-body-lg-weight);
-  line-height: var(--type-body-lg-line);
-  letter-spacing: var(--type-body-lg-tracking);
-  color: var(--on-surface);
-  text-wrap: var(--text-wrap-body);
-  hyphens: var(--text-hyphens);
-}
-
 /* ── THE WORDS BEHIND „WAS SOLLTE ICH MACHEN?“ ───────────────────────────
    In the sliding instruction, over the page — the experiment's heading-md
    for the headline, the question under it. No bottom margin: the
@@ -2465,13 +2439,16 @@
   letter-spacing: var(--type-heading-lg-tracking);
 }
 
-/* Skip the intro, mute the sounds: one row under the words, the outline's
-   `min` margin pulled back like the question's control. */
+/* Skip the intro, mute the sounds: side by side under the words (Ben,
+   2026-11-30, second round: „direkt neben Klänge stumm schalten“). The two
+   need about 420 px together; a phone's column is narrower, so there they
+   wrap, a related step apart, and read as one pair. */
 .musie-focus__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-gap-stack);
+  column-gap: var(--space-gap-stack);
+  row-gap: var(--space-gap-related);
   margin-block-start: var(--sp-2);
 }
 
@@ -2884,33 +2861,57 @@
 
    The picture itself needs no declaration for it — `Image` fills its container
    by default, which is the whole of that component. */
+/* ── IN THE SHAPE OF THE ROOM IT HAS — 2026-11-30 (second round) ─────────
+   The figure is the room: from where it starts (`useViewportFill`'s
+   --musy-fill-offset) down to the bottom of the window, less the step's row
+   of actions and the panel's foot — a target and a section, which is what
+   that row measures. Never less than two of the largest spacing steps, so a
+   short landscape phone still shows a card.
+
+   It is a size CONTAINER, and the card asks it which way round it is — the
+   focus sheet's rule: taller than wide, the whole height at most 9:16; wider
+   than tall, 16:9. `SheetPicture` fills the frame, cropped. */
 .musie-cardshow {
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
   margin-block: var(--space-gap-group) 0;
   margin-inline: 0;
+  block-size: max(
+    calc(var(--sp-10) * 2),
+    calc(var(--viewport-block) - var(--musy-fill-offset, var(--chrome-block)) - var(--target-primary) - var(--space-section) - var(--space-gap-group))
+  );
 }
 
-.musie-cardshow__art {
-  border-radius: var(--radius-md);
+.musie-cardshow__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-media);
+  inline-size: min(100cqi, 100cqb * 9 / 16);
+  block-size: 100cqb;
 }
 
-/* ── THE CARD WALK'S FIRST PAGE ───────────────────────────────────────────
-   Words, in the card-shaped frame the pictures fill after it (Sheet, since
-   2026-11-30). Clear of the dots rail the sheet pins to the frame's inline
-   start: its inset, the rail, and the same inset again. The pictures need no
-   rule here — `SheetPicture` fills the card. */
+@container (orientation: landscape) {
+  .musie-cardshow__frame {
+    inline-size: min(100cqi, 100cqb * 16 / 9);
+    block-size: auto;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* ── THE CARD WALK'S WORDS ────────────────────────────────────────────────
+   The sheet's instruction since 2026-11-30 (second round), under the card:
+   the listen sheet's heading step, so the two sheets read alike. The pictures
+   need no rule here — `SheetPicture` fills the card. */
 .musie-cards__lead {
-  padding-inline: var(--sp-5);
-  padding-inline-start: calc(var(--sp-4) * 2 + var(--target-min));
+  margin: 0;
   max-inline-size: var(--measure-body);
   font-family: var(--type-heading-md-family);
   font-size: var(--type-heading-md-size);
   font-weight: var(--type-heading-md-weight);
   line-height: var(--type-heading-md-line);
   letter-spacing: var(--type-heading-md-tracking);
-}
-
-.musie-cards__lead p {
-  margin: 0;
 }
 
 /* ═══ THE SMALL PRINT ═══════════════════════════════════════════════════════

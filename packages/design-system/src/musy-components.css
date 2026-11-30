@@ -8327,8 +8327,12 @@ html[data-musy-scroll-snap='y'] {
   padding: var(--sp-4) var(--sp-4) 0;
 }
 
-/* A card's pages fill it, edge to edge. */
+/* A card's pages fill it, edge to edge — at the card's full height, so an
+   open instruction masks them from below as it masks a `media` layer, rather
+   than squeezing every page (and re-cropping its picture) as it opens. */
 .musy-sheet[data-frame="card"] .musy-sheet__content {
+  flex: none;
+  block-size: var(--musy-sheet-card-h, 100%);
   padding: 0;
 }
 

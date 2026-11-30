@@ -305,9 +305,13 @@ export function Sheet({
     move(to);
   };
 
-  /* The paging controls appear once the first page is behind you; previous is
-     enabled on the second page (Ben, 2026-10-13). */
-  const paging = paged && total > 1 && index > 0;
+  /* THE PAGING CONTROLS ARE THERE FROM THE FIRST PAGE — Ben, 2026-11-30
+     („Die Buttons für weiter und zurück sind direkt sichtbar“). They used to
+     appear once the first page was behind you, when that page was words with
+     one wide way in; the card walk opens on its first card now. Previous is
+     disabled on the first page — there is nothing before it — and enabled
+     from the second (Ben, 2026-10-13). */
+  const paging = paged && total > 1;
 
   /* The forward chevron is primary until the sheet's own way on lights up
      (§7.8 Carousel's rule); previous is always one rung below it. */
@@ -441,6 +445,7 @@ export function Sheet({
                     variant={previousVariant}
                     glyph={ChevronUp}
                     label={previousLabel ?? ''}
+                    disabled={index === 0}
                     onClick={() => move(index - 1)}
                   />
                   <IconButton

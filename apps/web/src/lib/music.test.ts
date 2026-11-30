@@ -356,15 +356,23 @@ describe('introUntil', () => {
     expect(checkMusic(withMark('01:35')).problems).toEqual([]);
   });
 
-  /* The Klangreise arrives for ninety-five seconds before the piece begins;
-     the Bodyscan starts talking immediately. The difference IS the feature, so
-     it is asserted on the library rather than left to the database. */
-  it('marks the Klangreise and nothing else', async () => {
+  /* The Klangreise arrives for ninety-five seconds before the piece begins.
+     The Bodyscan talks from the first second, and its introduction ends at
+     0:58, where the voice comes back after its longest pause in the first
+     two minutes (Ben asked for the button there too, 2026-11-30; measured on
+     the voice-only file, to be confirmed by ear). Asserted on the library
+     rather than left to the database. */
+  it('marks the Klangreise at 1:35 and the Bodyscan at 0:58', async () => {
     const music = await readMusic();
-    const marked = music.cuts.filter((cut) => introSeconds(cut) !== null);
+    const marks = Object.fromEntries(music.cuts
+      .filter((cut) => introSeconds(cut) !== null)
+      .map((cut) => [`${cut.exercise}/${cut.ending ?? 'any'}`, introSeconds(cut)]));
 
-    expect([...new Set(marked.map((cut) => cut.exercise))]).toEqual(['sound-journey']);
-    expect(marked.every((cut) => introSeconds(cut) === 95)).toBe(true);
-    expect(rows(music).exercise_cuts.filter((row) => row.intro_until !== null)).toHaveLength(2);
+    expect(marks).toEqual({
+      'body-scan-soundwalk/any': 58,
+      'sound-journey/day': 95,
+      'sound-journey/sleep': 95,
+    });
+    expect(rows(music).exercise_cuts.filter((row) => row.intro_until !== null)).toHaveLength(3);
   });
 });
