@@ -75,7 +75,22 @@
  * ── ESCAPE IS NOT TAKEN ───────────────────────────────────────────────────
  * It belongs to whatever surface this is inside — Lightbox, in the one
  * consumer that exists. Going up a level must never race closing the sheet,
- * so the back row is the only way up and it is an ordinary button.
+ * so the back row is the only way up INSIDE this component, and it is an
+ * ordinary button.
+ *
+ * ── THE PATH CAN BE THE CONSUMER'S — L16, Ben 2026-11-30 ──────────────────
+ * *Back is one step*: the browser's Back, and the iPhone's edge swipe with it,
+ * goes up one level here exactly as the back row does. This component cannot
+ * do that alone — it does not know the history, and must not, or it would
+ * stop being usable anywhere a router is not. So `path` + `onPathChange` make
+ * it CONTROLLED: every move up or down is reported and nothing moves until the
+ * consumer says so. The feelings sheet keeps the path in the history entry, so
+ * Back pops a level and the back row is a history step too.
+ *
+ * Uncontrolled stays the default, and every story but one uses it. Ids, not
+ * nodes, cross the boundary: an id survives a reload in `history.state`, a
+ * node object does not. Ids that no longer resolve are dropped from the first
+ * one that fails, so a stale path shows the deepest level it still names.
  */
 import * as React from 'react';
 import { ChevronLeft } from 'lucide-react';
@@ -177,8 +192,38 @@ export interface DrillDownProps {
    * Fired from an effect, after the render that moved — never during one.
    */
   onDepthChange?: (depth: number, stopId: string | null) => void;
+  /**
+   * The levels descended, as node ids, root first — `[]` is the first level.
+   * Passing it makes the component CONTROLLED: it shows this path and moves
+   * only when the consumer passes a new one. See the header (L16).
+   */
+  path?: readonly string[];
+  /**
+   * A row descended or the back row went up — the path it asks for, one id
+   * longer or one shorter. Called in both modes; in the controlled one it is
+   * the only thing that moves the level.
+   */
+  onPathChange?: (path: readonly string[]) => void;
   className?: string;
 }
+
+/** Ids to nodes, root first, stopping at the first id that is not a branch here. */
+function resolvePath(nodes: readonly DrillDownNode[], ids: readonly string[]): DrillDownNode[] {
+  const resolved: DrillDownNode[] = [];
+  let level = nodes;
+  for (const id of ids) {
+    const node = level.find((candidate) => candidate.id === id);
+    if (node === undefined || (node.children?.length ?? 0) === 0) break;
+    resolved.push(node);
+    level = node.children ?? [];
+  }
+  return resolved;
+}
+
+/** One key per path, so a new array holding the same ids is the same place.
+ *  The unit separator, because no id a consumer builds contains it. */
+const PATH_SEPARATOR = '\u001f';
+const pathKey = (ids: readonly string[]) => ids.join(PATH_SEPARATOR);
 
 /**
  * The value the stop row carries.
@@ -197,25 +242,46 @@ const STOP = '::drilldown-stop::';
 export function DrillDown({
   nodes, onPick, children,
   stopLabel, backLabel, levelLabel,
-  disabledIds, onDepthChange, className,
+  disabledIds, onDepthChange, path: controlledPath, onPathChange, className,
 }: DrillDownProps) {
   /**
-   * THE PATH TAKEN SO FAR, root first — the one piece of state here.
-   * Empty means the first level. Everything else is derived from it, so there
-   * is no second fact that could disagree about where we are.
+   * THE PATH TAKEN SO FAR, root first — the one piece of state here, and the
+   * consumer's instead when it passes `path`. Empty means the first level.
+   * Everything else is derived from it, so there is no second fact that could
+   * disagree about where we are.
    */
-  const [path, setPath] = React.useState<readonly DrillDownNode[]>([]);
+  const [ownPath, setOwnPath] = React.useState<readonly string[]>([]);
+  const ids = controlledPath ?? ownPath;
+  const here = pathKey(ids);
+  /* Keyed on the ids' CONTENT, and rebuilt from the key: a controlled path
+     read out of a history entry is a new array on every render, and the same
+     place must stay the same place for the memos and effects below. */
+  const path = React.useMemo(
+    () => resolvePath(nodes, here === '' ? [] : here.split(PATH_SEPARATOR)),
+    [nodes, here],
+  );
+
+  const setPath = React.useCallback((next: readonly string[]) => {
+    if (controlledPath === undefined) setOwnPath(next);
+    onPathChange?.(next);
+  }, [controlledPath, onPathChange]);
 
   /**
-   * WHICH ROW IS CHECKED. Not derived from `path` — the arrow keys move it,
-   * and a controlled value that ignored them would snap the selection back
-   * under the user's hands on every keypress.
+   * WHICH ROW IS CHECKED, and AT WHICH LEVEL. Not derived from `path` — the
+   * arrow keys move it, and a controlled value that ignored them would snap
+   * the selection back under the user's hands on every keypress.
    *
-   * `null` is "this level has not been touched", which resolves to the stop
-   * row below. A real `undefined` after that would be indistinguishable from
-   * it, which is why this is null and not undefined.
+   * Tagged with the level it was made on, so arriving anywhere — by a row, by
+   * the back row, or by the browser's Back popping a controlled path —
+   * arrives on that level's own stop rather than on a row checked somewhere
+   * else. `null` is "untouched", which resolves to the stop row below.
    */
-  const [highlight, setHighlight] = React.useState<string | null>(null);
+  const [highlighted, setHighlighted] = React.useState<{ at: string; value: string } | null>(null);
+  const highlight = highlighted !== null && highlighted.at === here ? highlighted.value : null;
+  const setHighlight = React.useCallback(
+    (value: string) => setHighlighted({ at: here, value }),
+    [here],
+  );
 
   /** A pick has happened at this level. Cleared only by a remount. */
   const [locked, setLocked] = React.useState(false);
@@ -296,7 +362,7 @@ export function DrillDown({
       'button:not([disabled]), [role="radio"]:not([aria-disabled="true"])'
     );
     first?.focus();
-  }, [path]);
+  }, [here]);
 
   /* Reported on arrival as well as on every move, so a consumer that keys
      its foot on the depth is right from the first frame rather than one
@@ -316,20 +382,18 @@ export function DrillDown({
     const node = siblings.find((n) => n.id === chosen);
     if (node === undefined) return;
     if ((node.children?.length ?? 0) > 0) {
-      /* DESCENDING RESETS THE HIGHLIGHT, so the new level arrives on its own
-         stop rather than inheriting the row that was checked to get here. */
-      setHighlight(null);
-      setPath([...path, node]);
+      /* The new level arrives on its own stop: the highlight is tagged with
+         the level it was made on, so it does not follow us down. */
+      setPath([...path.map((n) => n.id), node.id]);
       return;
     }
     setLocked(true);
     onPick([...path, node]);
-  }, [locked, parent, path, siblings, onPick]);
+  }, [locked, parent, path, siblings, onPick, setPath]);
 
   const up = React.useCallback(() => {
-    setHighlight(null);
-    setPath((current) => current.slice(0, -1));
-  }, []);
+    setPath(path.slice(0, -1).map((n) => n.id));
+  }, [path, setPath]);
 
   /**
    * RESET, FOR THE CONSUMER THAT ASKS FOR ANOTHER ONE. Exposed by remounting

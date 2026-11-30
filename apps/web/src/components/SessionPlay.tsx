@@ -31,7 +31,7 @@
  * touch cancels it (`engine/onboarding.ts`).
  */
 import * as React from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   Countdown, Button, Message, Sheet,
 } from '@musie/design-system';
@@ -43,10 +43,12 @@ import { useAsync } from '../lib/useAsync';
 import { getInstrument } from '../lib/instruments';
 import type { Exercise, ExerciseInstrument, PlayMode } from '../lib/content';
 import { PLAY_FOCUS, withFocus } from '../lib/playSheet';
+import { useLayers } from '../lib/layers';
 import { isTouchScreen } from '../lib/touchScreen';
 import { announcement, remainingSeconds, showContinueInSheet } from '../instruments/engine/clock';
 import type { ClockState } from '../instruments/engine/clock';
 import type { InstrumentSession } from '../instruments/engine/host';
+import { guardLeftEdge } from '../instruments/engine/edgeGuard';
 import { isInstrumentId } from '../instruments/types';
 
 const PHASE_TO_COUNTDOWN: Record<ClockState['phase'], CountdownState> = {
@@ -79,8 +81,8 @@ export function SessionPlay({
   exercise, instrument, mode, vibration, motion, clock, onClock, timerSeconds, onAdvance,
 }: SessionPlayProps) {
   const t = useT();
-  const navigate = useNavigate();
   const location = useLocation();
+  const layers = useLayers();
   const [searchParams] = useSearchParams();
   const immersive = searchParams.has(PLAY_FOCUS);
 
@@ -104,12 +106,17 @@ export function SessionPlay({
     if (session !== null && !played) session.startOnboarding();
   }, [session, played]);
 
+  /* THE INSTRUMENT KEEPS ITS LEFT EDGE while its sheet is up, so a strum or a
+     slide from the edge is not Safari's Back — D8, `edgeGuard.ts`. */
+  React.useEffect(() => {
+    if (!immersive) return undefined;
+    return guardLeftEdge();
+  }, [immersive]);
+
+  /* Back to the step under the sheet — or, on a cold link with nothing of
+     ours behind it, the step replacing it (L16, `lib/layers`). */
   function close() {
-    if (location.key === 'default') {
-      navigate({ search: withFocus(location.search, false) }, { replace: true });
-      return;
-    }
-    navigate(-1);
+    layers.close({ search: withFocus(location.search, false) });
   }
 
   const said = announcement(clock);

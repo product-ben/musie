@@ -13392,3 +13392,125 @@ Every path above that says `vollbild` means this:
 - Verified on the built `dist/`, served without `Range`: the page at the new
   path, `noindex`, fullscreen on the press, the effect drawing, a touch, the
   reset, close; no 4xx, no console error.
+
+## Back is one step: the browser's Back inside an exercise (2026-11-30)
+
+Where: `apps/web/src/lib/layers.ts` (new), `routes/Session.tsx`,
+`components/SessionListen.tsx`, `SessionPlay.tsx`, `FeelingsSheet.tsx`,
+`SessionSelect.tsx`, `lib/playSheet.ts`; `packages/design-system/src/
+DrillDown.tsx` (controlled `path`) and its story; the rule as **L16** in
+`packages/design-system/docs/10-layout.md` (and its reference copy), shown in
+Storybook's *Layout/Rules*, and in `apps/docs/design/layout.md`. Walks:
+`apps/web/e2e/back.spec.ts`, `back.webkit.spec.ts`, `backWalks.ts`. The plan
+and its measurements: `docs/plans/back-gesture.md`.
+
+What I checked: Ben: „While in an exercise, the browser native back throws
+people out of the exercise. It should just go to the previous UI state. So
+especially when in a focus sheet, the back should just close the focus sheet.“
+Seen on his iPhone in Safari, by edge swipe and by the arrow, on the
+Reflektieren sheets. Walked on `main` (f8138b6) in Chromium, WebKit and a
+Pixel 7 emulation, pressing Back at every point:
+
+- Hören and Musizieren sheets: Back closed them, then one step per press. Fine.
+- **Gefühle, Gedanken, Verstehen and the card sheets closed by REPLACING their
+  entry**, leaving a second entry showing the same step. The next Back did
+  nothing visible; every feeling picked added another. People press again and
+  land one layer further back each time — the lead cause.
+- **The Gefühle levels were no entries at all**: Back closed the whole sheet.
+- **Auswählen opened step and walk as one entry**: Back skipped the grid.
+- **The two dialogs were React state**: with *Session schließen?* open on
+  Einsteigen, Back left the exercise for the library and the dialog went with
+  it. Found by the new walk, not in the plan.
+
+PostHog (Ben's „los“, read-only): three Reflexion participants wrote it in the
+survey — thrown out after the × on the full-screen picture (Android), and
+„Bildschirm geht zurück wenn man an linker Saite zupft“ (iPhone) plus a wish
+that the harp's leftmost string sat further from the edge (Windows touch).
+Reflexion's memory router leaves the page on ANY Back; that is rule 10's and
+stays.
+
+Decisions (Ben, 2026-11-30): D1 only the app; D2 Back from the Auswählen walk
+lands on the grid; D3 the first entry of a run still leaves; D4 Back from
+Reflektieren after *Weiter* inside a sheet reopens that sheet; D5 a Gefühle
+level is one Back; D6 the in-app *Zurück* stays as it is; D7 documented as a
+Layer 3 rule and in Storybook.
+
+What I did:
+- **One rule, one module.** Opening a layer pushes an entry carrying
+  `{ layers: n }`; closing `k` layers goes back `k` entries when they are ours
+  and replaces with the screen underneath when they are not (a cold link). The
+  state is in the ENTRY, not the address: a reload keeps it, a typed address
+  has nothing of ours behind it, which is right.
+- **Every sheet closes through it**, the × and *Fertig* and a stop pick alike.
+  `SessionListen` and `SessionPlay` already went back; their
+  `location.key === 'default'` test is the module's now. `useCloseOverlay`
+  stays for /menu and /diary/:id — plain links carry no state.
+- **Gefühle**: `DrillDown` got a controlled `path` + `onPathChange` (rule 1:
+  the component, not the screen). Each level is a push carrying `drill`; the
+  back row and the browser's Back both go back one; a stop pick closes depth+1
+  entries; *Weiteres Gefühl festhalten* goes back to the first level and
+  remounts for the lock. `FeelingsSheet`'s `path` is OPTIONAL only because
+  the Reflexion experiment reuses the sheet without one, and behaves as before.
+- **Auswählen**: the grid is pushed, then the walk once that push has landed
+  (a data-router navigation cancels one still pending).
+- **The two dialogs** are entries named in `dialog`. *Reflexion abschließen*'s
+  door into a sheet SWAPS the dialog's entry for the sheet's, so Back from the
+  sheet lands on the step. *Trotzdem speichern* no longer closes the dialog
+  first: `finish` replaces the entry with /diary, and a step back in the same
+  press would race it.
+- **Verified**: `pnpm check`; `pnpm --filter web build` (the experiments
+  included) and the docs build; the four walks pass in Chromium and WebKit, and
+  **all four fail on `main`**, each at the defect it names.
+- **The rest of the e2e suite is red, and was before this change.** Against a
+  private stack on `main`'s 74 migrations: 33 passed, 17 failed (10 `de`, 7
+  `en`, in camera, cancel, digitalcards, instruments, reveal and session). The
+  same ten `de` tests fail on unmodified `main` (f8138b6) with the same errors —
+  a track pairing (trk-17 / trk-05), a track row missing, copy the specs still
+  quote („mindestens 1:30“, „nicht auf voller Lautstärke“), the session row
+  left on `view`. None is about history. The `en` seven were not rerun on
+  `main`; they are the same spec files. Not fixed here.
+
+What I could not settle:
+- **`page.goBack()` is not Safari's Back button.** Safari may skip entries it
+  decides were added without a tap; no emulation reproduces that. The walk
+  Ben's iPhone is the last word, against `pnpm --filter web dev -- --host` on
+  the LAN.
+- **The experiments follow.** `pnpm --filter web build` rebuilds Reflexion,
+  Duett and Fokus-Sheet from the app's own `Session.tsx` / `SessionListen.tsx`,
+  as it already did, so after the next deploy their sheets close the same way.
+  Their browser Back is unchanged — Reflexion's memory router still leaves the
+  page — and nothing in `experiments/**` was edited.
+
+What I need from Ben:
+- **D8 — keep the instruments clear of the screen edge?** A strum that starts
+  at the left edge is Safari's Back and cannot be refused. After this change it
+  closes only the instrument sheet (*Weiterspielen* or Forward brings it back).
+  The other way: ignore touches that start within the edge-swipe zone and draw
+  nothing playable there — the instruments' layout, not their locked sound.
+  Left as it is until you choose.
+
+### Follow-up, 2026-11-30 — D8 decided: the instruments keep their left edge
+
+Ben asked whether Back can be switched off on the harp altogether. The back
+ARROW cannot and should not be — pressing it is meant. The edge SWIPE has no
+switch in Safari, but a known workaround exists whose support differs by iOS
+version, so it was measured rather than argued:
+
+- **V1, the harp alone first.** While the harp's sheet is up, a non-passive
+  `touchstart` on `document` cancels any touch that begins in the left 24 px
+  (`src/instruments/engine/edgeGuard.ts`), except on a control, whose tap
+  would otherwise be lost. The harp still sounds: it listens to pointer events.
+- **On Ben's iPhone, Safari, against the LAN dev server: „klappt super bei
+  der Harfe“.** Then „implementiere das für alle Instrumente“ — so
+  `SessionPlay` starts it for every instrument while the sheet is up and stops
+  it when the sheet goes.
+- **Walked**: `back.webkit.spec.ts`, as an iPhone, all three instruments — the
+  guard is there with the sheet, at the edge only, gone with the sheet. That
+  Safari then keeps still is the iPhone's measurement, not the walk's.
+- **Found on the way, not a defect**: the sheet grows out of its button, and
+  while it grows the scrim lies under the edge; a tap there closes the sheet,
+  as any scrim tap does. The walk waits for the canvas to reach the edge.
+- **Not reached**: Android's system back. There L16 is what makes a strum from
+  the edge cheap — it closes the sheet, and Forward restores it.
+
+The entry above's "What I need from Ben" on D8 is answered by this.

@@ -49,7 +49,7 @@ export interface SessionSelectProps {
   onPick: (card: Card) => void;
   /** Whether the sheet is up — `?focus`, owned by the route. */
   sheetOpen: boolean;
-  onSheetOpenChange: (open: boolean, options?: { replace?: boolean }) => void;
+  onSheetOpenChange: (open: boolean) => void;
   /** The rect the sheet grows out of when the step's own button opened it. */
   sheetOrigin: LightboxOrigin | null;
 }

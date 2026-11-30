@@ -59,6 +59,7 @@ import { SessionView } from '../components/SessionView';
 import { SessionListen } from '../components/SessionListen';
 import { SessionPlay } from '../components/SessionPlay';
 import { openPlaySheet } from '../lib/playSheet';
+import { dialogOf, drillOf, layerAbove, layersOf, useLayers } from '../lib/layers';
 import { initialClock, playSeconds, showContinue } from '../instruments/engine/clock';
 import type { ClockState } from '../instruments/engine/clock';
 import { useMotionPermission } from '../lib/useMotionPermission';
@@ -174,6 +175,11 @@ interface SessionData {
   /** Which read this is — see `jump` below. */
   version: number;
 }
+
+/** The two dialogs a run can open over a step — names in the history entry
+ *  (L16, `lib/layers`), so Back closes them as it closes a sheet. */
+const DIALOG_CLOSE = 'close-session';
+const DIALOG_INCOMPLETE = 'incomplete';
 
 export function Session() {
   const t = useT();
@@ -418,27 +424,29 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
      WHICH PAGE is the sheet's own state — it is where you are INSIDE the
      sheet, and an entry per card is not history. */
   const sheetOpen = searchParams.has(SHEET_OPEN);
-  const setSheetOpen = (next: boolean, options?: { replace?: boolean }) => {
-    navigate(
-      {
-        /* ── THE PATHNAME IS NAMED, NOT INHERITED ──────────────────────────
-           `navigate({ search })` keeps whatever pathname is CURRENT when the
-           navigation is processed — and `select` opens its sheet from an
-           effect that runs in the same commit as the push that brought it
-           there. Measured 2026-10-14: the replace landed on the entry before,
-           so the address became `/intro?focus` and Back from the sheet went
-           somewhere nobody had been.
+  /* Every layer in this run opens and closes through here — L16, `lib/layers`. */
+  const layers = useLayers();
+  const setSheetOpen = (next: boolean) => {
+    const to = {
+      /* ── THE PATHNAME IS NAMED, NOT INHERITED ──────────────────────────
+         `navigate({ search })` keeps whatever pathname is CURRENT when the
+         navigation is processed — and `select` opened its sheet from an
+         effect that ran in the same commit as the push that brought it
+         there. Measured 2026-10-14: the replace landed on the entry before,
+         so the address became `/intro?focus` and Back from the sheet went
+         somewhere nobody had been.
 
-           Naming it removes the race: the step is `state.step`, which is what
-           is on screen, not what the router is in the middle of. */
-        pathname: `/session/${encodeURIComponent(id)}/${state.step}`,
-        search: withSheetOpen(searchParams.toString(), next),
-      },
-      /* PUSH TO OPEN so Back closes it; REPLACE to close, and REPLACE when a
-         step opens its own sheet on arrival — `select` does, and an entry
-         there would sit between the person and Einsteigen. */
-      next && options?.replace !== true ? undefined : { replace: true },
-    );
+         Naming it removes the race: the step is `state.step`, which is what
+         is on screen, not what the router is in the middle of. */
+      pathname: `/session/${encodeURIComponent(id)}/${state.step}`,
+      search: withSheetOpen(searchParams.toString(), next),
+    };
+    /* PUSH TO OPEN, GO BACK TO CLOSE — L16, Ben 2026-11-30. Closing used to
+       REPLACE, which left two entries showing the same step and made the next
+       Back do nothing at all (measured on Freie Bahn's picture sheet). The
+       replace is now only the cold-link fallback `layers.close` decides on. */
+    if (next) layers.open(to);
+    else layers.close(to);
   };
 
   /* MEASURED AT THE PRESS, never on mount: a rect is viewport-relative and the
@@ -789,33 +797,86 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
   const understandOpen = reflectSheet === FOCUS_UNDERSTAND;
 
   /**
-   * Open one reflect sheet, or close both. `null` closes.
+   * Where a reflect sheet lives — `null` is the step with none open.
    *
    * `withToken` twice, and the pathname NAMED rather than inherited — both
    * are `setSheetOpen`'s lessons above, and the second one was measured:
    * `navigate({ search })` keeps whatever pathname is current when the
    * navigation is processed, which is not always the step on screen.
-   *
-   * PUSH TO OPEN so the browser's Back closes the sheet; REPLACE to close, so
-   * closing does not leave an entry somebody has to walk back through twice.
    */
-  const setReflectSheet = React.useCallback((which: ReflectSheet | null) => {
+  const reflectTo = React.useCallback((which: ReflectSheet | null) => ({
+    pathname: `/session/${encodeURIComponent(id)}/${state.step}`,
     /* Every token rewritten on every call, so opening one always closes the
        others and there is no combination of taps that can leave two on the
        address. `withToken` returns a leading `?`, which the next call has to
        be handed without — hence the strip. */
-    const search = REFLECT_SHEETS.reduce(
+    search: REFLECT_SHEETS.reduce(
       (acc, token) => withToken(acc.replace(/^\?/, ''), token, which === token),
       searchParams.toString(),
-    );
-    navigate(
-      { pathname: `/session/${encodeURIComponent(id)}/${state.step}`, search },
-      which === null ? { replace: true } : undefined,
-    );
-  }, [searchParams, navigate, id, state.step]);
+    ),
+  }), [searchParams, id, state.step]);
 
-  /** The completion dialog, opened by saving while something is unanswered. */
-  const [confirmingIncomplete, setConfirmingIncomplete] = React.useState(false);
+  /**
+   * ── THE FEELINGS SHEET'S LEVELS ARE HISTORY TOO — D5, Ben 2026-11-30 ─────
+   * Back inside the drill-down goes up one level, the same as its back row.
+   * So each level is an entry, and the path is in the ENTRY (`drill`) rather
+   * than in the address: `?focus-feelings` stays the valueless mode token it
+   * has always been, and a reload still lands on the level it left.
+   */
+  const feelingsPath = drillOf(location.state);
+
+  /**
+   * Open one reflect sheet, or close the one that is open. `null` closes.
+   *
+   * PUSH TO OPEN, GO BACK TO CLOSE — L16. Closing used to REPLACE, "so closing
+   * does not leave an entry somebody has to walk back through twice" — and
+   * that is exactly what the replace did: it left the sheet's entry behind
+   * showing the step, so the next Back did nothing, and every feeling picked
+   * added one more. Measured on `main`, `docs/plans/back-gesture.md`.
+   *
+   * THE FEELINGS SHEET CLOSES ITS LEVELS WITH IT: from the third level that is
+   * three entries — the sheet and the two levels drilled into.
+   */
+  const setReflectSheet = React.useCallback((which: ReflectSheet | null) => {
+    if (which !== null) {
+      layers.open(reflectTo(which));
+      return;
+    }
+    layers.close(
+      reflectTo(null),
+      reflectSheet === FOCUS_FEELINGS ? feelingsPath.length + 1 : 1,
+    );
+  }, [layers, reflectTo, reflectSheet, feelingsPath.length]);
+
+  /** One level down is a push; up — by the back row or by *another* — goes back. */
+  const changeFeelingsPath = React.useCallback((next: readonly string[]) => {
+    const to = reflectTo(FOCUS_FEELINGS);
+    if (next.length > feelingsPath.length) {
+      layers.open(to, { drill: next });
+      return;
+    }
+    layers.close(to, feelingsPath.length - next.length, {
+      layers: layersOf(location.state),
+      drill: next,
+    });
+  }, [layers, reflectTo, feelingsPath.length, location.state]);
+
+  /**
+   * ── THE TWO DIALOGS ARE LAYERS, SO THEY ARE ENTRIES — L16 ───────────────
+   * *Session schließen?* and *Reflexion abschließen* were React state, so Back under
+   * an open dialog moved the STEP and left the dialog standing over whatever
+   * it landed on. Now each is a push with its name in the entry: Back closes
+   * it and nothing else, and its own Cancel is the same step back.
+   */
+  const dialog = dialogOf(location.state);
+  const closing = dialog === DIALOG_CLOSE;
+  const confirmingIncomplete = dialog === DIALOG_INCOMPLETE;
+  const here = {
+    pathname: `/session/${encodeURIComponent(id)}/${state.step}`,
+    search: location.search,
+  };
+  const openDialog = (name: string) => layers.open(here, { dialog: name });
+  const closeDialog = () => layers.close(here);
 
   /**
    * VOICE IS THE DEFAULT — Ben, 2026-09-23.
@@ -841,7 +902,6 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
   const [answer, setAnswer] = React.useState('');
   const [listened, setListened] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const [closing, setClosing] = React.useState(false);
 
   /* `track` stays on `data` and is read by the `audio` memo above rather than
      destructured here: a card exercise's one file is the only thing that uses
@@ -889,11 +949,27 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
    * with the chosen picture marked — re-opening the walk there would be the
    * product insisting you look again at five cards you have already decided
    * between.
+   *
+   * ── TWO ENTRIES, THE GRID AND THEN THE WALK — D2, Ben 2026-11-30 ─────────
+   * It was one entry, `/select?focus`, so that no entry sat "between the
+   * person and Einsteigen". Ben reversed that: Back from the walk closes the
+   * walk and lands on the grid, as Back from every other sheet does (L16).
+   * So the grid is pushed, and the walk is pushed over it once that push has
+   * LANDED — a data-router navigation cancels one still pending, and the grid
+   * entry would vanish under the second. Still named in the navigation, not
+   * opened from an effect in the step, for all three reasons above.
    */
-  const go = (step: StepId) => navigate({
-    pathname: `/session/${encodeURIComponent(id)}/${step}`,
-    search: step === 'select' && card === null ? `?${SHEET_OPEN}` : '',
-  });
+  const go = (step: StepId) => {
+    const pathname = `/session/${encodeURIComponent(id)}/${step}`;
+    if (step !== 'select' || card !== null) {
+      void navigate({ pathname, search: '' });
+      return;
+    }
+    void Promise.resolve(navigate({ pathname, search: '' })).then(() => navigate(
+      { pathname, search: `?${SHEET_OPEN}` },
+      { state: layerAbove(null) },
+    ));
+  };
 
   /* `steps` IS the run, so `activeSteps(skipped)` is no longer computed here:
      it returned exactly this list, from the same derivation, one indirection
@@ -1411,7 +1487,7 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
         {canGoOn && (
           <Button variant="secondary" onClick={finishPlay}>{t('session.play.continue')}</Button>
         )}
-        <Button onClick={() => openPlaySheet(navigate, location.search)}>
+        <Button onClick={() => openPlaySheet(navigate, location.search, location.state)}>
           {started ? t('session.play.keepPlaying') : (instrument?.playCta ?? '')}
         </Button>
       </>
@@ -1473,7 +1549,7 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
           loadingLabel={t('content.loading')}
           onClick={() => {
             if (complete) void finish();
-            else setConfirmingIncomplete(true);
+            else openDialog(DIALOG_INCOMPLETE);
           }}
         >
           {t('reflect.save')}
@@ -1729,7 +1805,7 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
           above. One catalogue string joins them, so the comma is copy. */}
       <div className="musie-session__foot">
         {state.step !== 'reflect' && (
-          <Button variant="ghost" size="min" leadingIcon={X} onClick={() => setClosing(true)}>
+          <Button variant="ghost" size="min" leadingIcon={X} onClick={() => openDialog(DIALOG_CLOSE)}>
             {t('session.close')}
           </Button>
         )}
@@ -1747,7 +1823,7 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
           title={t('session.close.title')}
           closeLabel={t('common.closeLabel')}
           onOpenChange={(next) => {
-            if (!next) setClosing(false);
+            if (!next) closeDialog();
           }}
         >
           <ContentBox
@@ -1762,7 +1838,7 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
                 `secondary` rather than the filled primary — carrying on is
                 what most people who opened this by accident want. */}
             <ButtonGroup align="end">
-              <Button variant="ghost" onClick={() => setClosing(false)}>
+              <Button variant="ghost" onClick={closeDialog}>
                 {t('common.cancel')}
               </Button>
               <Button
@@ -1803,6 +1879,8 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
           <FeelingsSheet
             open={feelingsOpen}
             onOpenChange={(next) => setReflectSheet(next ? FOCUS_FEELINGS : null)}
+            path={feelingsPath}
+            onPathChange={changeFeelingsPath}
             held={feelings.feelings}
             onPick={(nodeId) => {
               const path = pathOf(nodeId);
@@ -1845,7 +1923,7 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
           title={t('reflect.incomplete.title')}
           closeLabel={t('common.closeLabel')}
           onOpenChange={(next) => {
-            if (!next) setConfirmingIncomplete(false);
+            if (!next) closeDialog();
           }}
         >
           <ContentBox
@@ -1875,15 +1953,14 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
                   sheet closes.
 
                   IT DISMISSES THE DIALOG IN THE SAME ACT, so Escape from the
-                  sheet lands on /reflect and not on a dialog underneath. */}
+                  sheet lands on /reflect and not on a dialog underneath. Since
+                  the dialog is an entry (L16) that act is a SWAP: the sheet
+                  takes the dialog's entry, and Back from it lands on the step. */}
               <Button
                 variant="primary"
-                onClick={() => {
-                  setConfirmingIncomplete(false);
-                  setReflectSheet(
-                    feelings.feelings.length === 0 ? FOCUS_FEELINGS : FOCUS_THOUGHTS,
-                  );
-                }}
+                onClick={() => layers.swap(reflectTo(
+                  feelings.feelings.length === 0 ? FOCUS_FEELINGS : FOCUS_THOUGHTS,
+                ))}
               >
                 {feelings.feelings.length === 0
                   ? t('reflect.incomplete.goFeelings')
@@ -1891,22 +1968,24 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => setConfirmingIncomplete(false)}
+                onClick={closeDialog}
               >
                 {t('reflect.incomplete.continue')}
               </Button>
               {/* AND THE WAY OUT STAYS OPEN, in the third rank. It says
                   INCOMPLETE out loud — and note what it no longer covers:
                   the feelings are already written, so this saves the
-                  reflection and the status and nothing else. */}
+                  reflection and the status and nothing else.
+
+                  THE DIALOG IS NOT CLOSED FIRST. `finish` replaces this entry
+                  with /diary, and a step back in the same press would race it;
+                  if the write fails, the dialog stays up with its spinner gone,
+                  which is where the person pressed. */}
               <Button
                 variant="ghost"
                 loading={busy}
                 loadingLabel={t('content.loading')}
-                onClick={() => {
-                  setConfirmingIncomplete(false);
-                  void finish(!hasAnswered(reflectMode, answer, spokenWords));
-                }}
+                onClick={() => void finish(!hasAnswered(reflectMode, answer, spokenWords))}
               >
                 {t('reflect.incomplete.save')}
               </Button>
