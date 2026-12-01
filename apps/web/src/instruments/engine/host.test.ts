@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PlayMode } from '../../lib/content';
 import type { AnswerConfig, InstrumentAdapter, InstrumentDefinition, InstrumentHost, Stroke, Voice } from '../types';
 import type { EngineAudio } from './audio';
+import { openingPhrase } from './answer';
 import { createInstrumentSession } from './host';
 import type { SessionEnv } from './host';
 import { createMotionSensor } from './motion';
@@ -264,6 +265,47 @@ describe('the clock in the session', () => {
     s.time.advance(10_000);
     s.play([2]);
     expect(seen).toEqual(['running', 'paused', 'running']);
+  });
+
+  it('the Play button at the start: Musie opens with four notes and the home chord, in either mode', () => {
+    for (const mode of ['solo', 'with_musie'] as const) {
+      const s = setup({ mode });
+      s.session.clock.dispatch({ type: 'TOGGLE', at: s.time.now() });
+      expect(s.session.clock.state().phase).toBe('running');
+      s.time.advance(5000);
+      const home = [...answer.home].sort((a, b) => a - b);
+      expect(s.answered.map((n) => n.degree)).toEqual([...openingPhrase(answer.home, 7).slice(0, 4).map((n) => n.degree), ...home]);
+      expect(s.session.clock.state().firstOwnAt).toBeNull(); // Musie's notes are not own notes
+    }
+  });
+
+  it('a first own note starts the clock without the opening', () => {
+    const s = setup({ mode: 'solo' });
+    s.play([1]);
+    s.time.advance(5000);
+    expect(s.adapter.playAnswer).not.toHaveBeenCalled();
+  });
+
+  it('pause stops Musie: the opening fades and plays no further note', () => {
+    const s = setup();
+    s.session.clock.dispatch({ type: 'TOGGLE', at: s.time.now() });
+    s.time.advance(600);
+    expect(s.answered.length).toBe(2);
+    s.session.clock.dispatch({ type: 'TOGGLE', at: s.time.now() });
+    expect(s.session.clock.state().phase).toBe('paused');
+    s.voices.forEach((v) => expect(v.fade).toHaveBeenCalledWith(answer.interruptFadeTau));
+    s.time.advance(10_000);
+    expect(s.answered.length).toBe(2);
+  });
+
+  it('pause stops an answer that is sounding, and the phrase it was waiting on', () => {
+    const s = setup();
+    s.play([1, 3, 2, 4, 6, 5, 4, 3], 400);
+    s.time.advance(1800);
+    expect(s.answered.length).toBe(1);
+    s.session.clock.dispatch({ type: 'TOGGLE', at: s.time.now() });
+    s.time.advance(10_000);
+    expect(s.answered.length).toBe(1);
   });
 
   it('Weiter stops the conversation and freezes the play time', () => {

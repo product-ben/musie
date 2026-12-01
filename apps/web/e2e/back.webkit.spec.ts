@@ -13,7 +13,7 @@ test.describe('back is one step (WebKit)', () => {
 
   test('Hören, and the dialog on Einsteigen', async ({ page }) => backThroughListen(page, 'de'));
   test('Auswählen: Back from the walk lands on the grid', async ({ page }) => backThroughSelect(page, 'de'));
-  test('Ansehen: the × leaves no dead entry', async ({ page }) => backThroughView(page, 'de'));
+  test('Ansehen: one Back is the intro', async ({ page }) => backThroughView(page, 'de'));
   test('Reflektieren: a level is one Back, a close is a step back', async ({ page }) => backThroughReflect(page, 'de'));
 });
 

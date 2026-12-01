@@ -437,3 +437,74 @@ the pages down for a reason belonging to a different variant.
 `Chip`'s remove control is an **eraser**, not an ×. An × means *close* almost
 everywhere else here — the Lightbox corner, the Toast dismiss — and both of
 those put something away without changing it. This one deletes a row.
+
+
+## What arrived on 2026-11-30, with the focus sheet
+
+From the experiment `/experiments/focus-sheet/` (Figma Layer 1 file, page 30),
+for every consumer at once (Ben: „alle die neue Variante“).
+
+| | |
+|---|---|
+| **`Sheet`** · the focus-sheet layout | a head row over the frame (`progress`, then its own X), one foot row (`lead` · `foot`), and an `instruction` that slides up from below the screen |
+| **`Sheet`** · `media` / page `media` | the frame becomes a CARD in the window's shape — taller than wide: the whole height, at most 9:16; wider: 16:9 — with `--radius-media` corners |
+| **`SheetPicture`** | new. A card sheet's picture, filling the card (cover) |
+| **`ProgressBar`** | new. A bar drawn every animation frame from `read()`; hover or tap shows the value in the Slider's pill |
+| **`Lightbox`** · `hideClose` | for a caller that draws its own X (Sheet) |
+| tokens (G9) | `--radius-media` 32 px; `--progress-track` / `-fill` and their `-on-media` pair |
+
+### The card is masked, never resized
+
+A picture in a card sheet can be **played with** (`PicturePlay`'s effects
+run on a canvas over it). A canvas that changes size starts its effect
+over, so the card's size is measured from the sheet **less the foot's row**,
+not less the instruction. Opening the instruction shrinks the frame; the layer
+inside keeps the card's full height and is cut off from below. `media.layer`
+is that layer, and `media.overlay` lies over the card **as visible**, so a
+control in its corner moves up with the card's edge.
+
+### The X is the Sheet's own now
+
+Lightbox's X sits in the popup's corner. On a 16:9 card centred in a wide
+window, that corner is outside the card, so the Sheet draws its own X in its
+head row and asks Lightbox for none. Escape still closes the sheet.
+`closeDisabled` exists because the listen sheet's effect menu covers the
+picture and the X waits for it.
+
+### The chevrons are there from the first page
+
+Since the second round the card walk opens on its first card rather than on a
+page of words, so a paged sheet shows its paging from the start — previous
+disabled on the first page — and a card's pages keep the card's full height
+when the instruction opens, masked like a `media` layer.
+
+### `density` is gone
+
+The focus-sheet layout puts the head and the foot as close to the edges as
+`compact` did, so the marimba no longer needs a variant of its own.
+
+
+## What arrived on 2026-12-01: the focus sheet's last two pieces, from the app
+
+Ben, after testing the second round: „apply all the changes we made here on
+storybook level“. Two things the focus sheet showed lived only in the app, so
+Storybook could not show them. They are the system's now, and the app imports
+them; nothing a person sees changed.
+
+| | |
+|---|---|
+| **`PicturePlay`** | new. The canvas running one of four WebGL effects (Wasser, Morphen, Verrühren, Marmorieren) over a card's picture, for `SheetMedia.layer`. `onSettle` says when an effect has healed by itself (`PICTURE_EFFECT_SETTLE_MS`) |
+| **`PicturePlayMenu`** | new. The pen in the card's bottom corner, the reset above it, and the menu that covers the picture, for `SheetMedia.overlay`. It sits at the Sheet's own `--musy-sheet-head-inset`, mirroring the X |
+| **`PictureCard`** | new. A picture as a card in the shape of the ROOM it is given: taller than wide, the whole height at most 9:16; wider, 16:9. A size container, so it asks its room, not the window |
+
+**What stayed in the app is what the product decides:** which effect a person
+gets (one drawn per browser tab, a choice kept for the rest of it), and the
+words. The engine under `src/picturePlay/` is not exported; `PicturePlay` is
+its only door.
+
+**The stories mirror the screens.** Sheet's focus stories are composed the
+way `CardSheet`, `SessionListen` and `SessionPlay` compose the Sheet, with the
+app's English copy: the card walk opening on its first card with the words up,
+the picture with live effects and the pen, the question as the instruction,
+the Bodyscan's words with skip and mute, and an instrument behind everything.
+`WithStage` went — `FocusStage` is the instruments' sheet as it is.

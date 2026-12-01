@@ -158,38 +158,50 @@ export const QUESTION_SETS: Record<string, readonly QuestionId[]> = {
    German runs 1.15–1.28× the English throughout, inside the ≤1.3× that
    `--measure-body: 62ch` was derived from (§5 of that file). */
 
+/* ── THE LISTEN LINES ARE THE STEP'S HEADLINE NOW — Ben, 2026-11-30 ──────
+   „Mach die Hauptüberschrift zu den rotierenden Fragen“: one of these three
+   is the listen step's headline, on the overview and in the focus sheet,
+   drawn per session in the order above; nobody turns one down any more.
+   Ben's wording, each with the invitation to play with the picture, which
+   the focus sheet offers since the same day („dudie“ read as „du die“).
+
+   lq-03's REFLECT line follows its listen line from feeling to seeing — the
+   listen step asks where you SEE the high and low notes now, and the
+   reflection asking where you FELT them would be a different question. The
+   helpers are no longer shown anywhere in a run (only the exercise builder
+   lists them) and are left as they were. */
 export const questionsDe: Record<QuestionId, QuestionText> = {
   'lq-01': {
-    listen: 'Welches Bild entsteht vor deinem inneren Auge?',
+    listen: 'Achte beim Hören darauf, welches Bild vor deinem inneren Auge entsteht. Wenn du magst, spiele dabei mit dem Bild.',
     reflect: 'Was für ein Bild ist vor deinem inneren Auge entstanden?',
     helper: 'Was für einen Namen würdest du der Szene geben? Was passiert darin?',
   },
   'lq-02': {
-    listen: 'Lass die Klänge auf dich wirken. Sieh dir das Bild genauer an – verändert sich etwas in deiner Wahrnehmung des Bildes durch die Musik?',
+    listen: 'Sieh dir das Bild genauer an. Wenn du magst, spiele mit dem Bild. Verändert sich etwas in deiner Wahrnehmung des Bildes durch die Musik?',
     reflect: 'Was hat sich in deiner Wahrnehmung des Bildes durch die Musik geändert?',
     helper: 'Wirkt das Bild jetzt wärmer oder kälter? Näher oder weiter weg?',
   },
   'lq-03': {
-    listen: 'Lass die Klänge auf dich wirken. Wo spürst du die hohen Töne? Wo spürst du die tiefen Töne?',
-    reflect: 'Wie haben die Klänge auf dich gewirkt? Wo hast du die hohen Töne gespürt, wo die tiefen?',
+    listen: 'Wo siehst du die hohen Töne? Wo siehst du die tiefen Töne? Wenn du magst, spiele beim Beobachten davon mit dem Bild.',
+    reflect: 'Wie haben die Klänge auf dich gewirkt? Wo hast du die hohen Töne gesehen, wo die tiefen?',
     helper: 'Wo im Körper sitzen die hohen Töne – im Kopf, im Brustkorb, in den Füßen? Und die tiefen?',
   },
 };
 
 export const questionsEn: Record<QuestionId, QuestionText> = {
   'lq-01': {
-    listen: 'What picture forms in your mind’s eye?',
+    listen: 'As you listen, notice what picture forms in your mind’s eye. If you like, play with the picture.',
     reflect: 'What kind of picture formed in your mind’s eye?',
     helper: 'What name would you give the scene? What happens in it?',
   },
   'lq-02': {
-    listen: 'Let the sounds work on you. Look at the picture more closely — does the music change anything in how you see it?',
+    listen: 'Look at the picture more closely. If you like, play with it. Does the music change anything in how you see it?',
     reflect: 'What changed in how you saw the picture, because of the music?',
     helper: 'Does the picture feel warmer now, or colder? Closer, or further away?',
   },
   'lq-03': {
-    listen: 'Let the sounds work on you. Where do you feel the high notes? Where do you feel the low ones?',
-    reflect: 'How did the sounds work on you? Where did you feel the high notes, and where the low ones?',
+    listen: 'Where do you see the high notes? Where do you see the low ones? If you like, play with the picture as you watch for them.',
+    reflect: 'How did the sounds work on you? Where did you see the high notes, and where the low ones?',
     helper: 'Where in your body do the high notes sit — head, chest, feet? And the low ones?',
   },
 };

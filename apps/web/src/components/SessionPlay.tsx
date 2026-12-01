@@ -13,9 +13,13 @@
  *              `exercise_i18n.play_cta`) and, once the timer is paused or
  *              done, *Weiter zum Reflektieren* — are the wizard's action row,
  *              built in `Session.tsx` like every other step's.
- *   THE SHEET  head: `focus_headline` and one polite status line; under it, the
- *              instrument; foot: the 1:30 timer and *Weiter*. No settings:
- *              they are made on the step, before (Ben, 2026-11-09).
+ *   THE SHEET  the focus sheet (Ben, 2026-11-30, „gilt für alle“): the
+ *              instrument full width behind everything, the timer as a bar
+ *              over the top edge beside the X, and one row at the bottom —
+ *              pause or play on the left, the way on on the right, how to
+ *              play behind „Was sollte ich machen?“. No headline and no
+ *              marimba hint any more („die anderen Sachen weglassen“). No
+ *              settings: they are made on the step, before (Ben, 2026-11-09).
  *
  * ── THE SETTINGS AND THE CLOCK ARE HELD ABOVE ─────────────────────────────
  * `Session.tsx` owns the mode, the vibration switch and the clock, and passes
@@ -32,10 +36,9 @@
  */
 import * as React from 'react';
 import { useLocation, useSearchParams } from 'react-router';
-import {
-  Countdown, Button, Message, Sheet,
-} from '@musie/design-system';
-import type { CountdownState } from '@musie/design-system';
+import { Button, IconButton, Message, Sheet } from '@musie/design-system';
+import type { LucideIcon } from 'lucide-react';
+import { ArrowRight, Info, Pause, Play, RotateCcw } from 'lucide-react';
 import { InstrumentStage } from './InstrumentStage';
 import { Markdown } from './Markdown';
 import { useT } from '../i18n/localeContext';
@@ -45,17 +48,20 @@ import type { Exercise, ExerciseInstrument, PlayMode } from '../lib/content';
 import { PLAY_FOCUS, withFocus } from '../lib/playSheet';
 import { useLayers } from '../lib/layers';
 import { isTouchScreen } from '../lib/touchScreen';
-import { announcement, remainingSeconds, showContinueInSheet } from '../instruments/engine/clock';
+import { announcement, remainingMs } from '../instruments/engine/clock';
 import type { ClockState } from '../instruments/engine/clock';
 import type { InstrumentSession } from '../instruments/engine/host';
 import { guardLeftEdge } from '../instruments/engine/edgeGuard';
 import { isInstrumentId } from '../instruments/types';
+import type { MessageKey } from '../i18n';
+import { leftClock } from '../lib/leftClock';
 
-const PHASE_TO_COUNTDOWN: Record<ClockState['phase'], CountdownState> = {
-  unstarted: 'unstarted',
-  running: 'running',
-  paused: 'paused',
-  expired: 'ended',
+/** The bottom row's play button, by the clock's phase — the timer's own words. */
+const TRANSPORT: Record<ClockState['phase'], { glyph: LucideIcon; label: MessageKey }> = {
+  unstarted: { glyph: Play, label: 'session.play.timer.play' },
+  running: { glyph: Pause, label: 'session.play.timer.pause' },
+  paused: { glyph: Play, label: 'session.play.timer.resume' },
+  expired: { glyph: RotateCcw, label: 'session.play.timer.restart' },
 };
 
 export interface SessionPlayProps {
@@ -92,12 +98,6 @@ export function SessionPlay({
   const [session, setSession] = React.useState<InstrumentSession | null>(null);
   const [demoSaid, setDemoSaid] = React.useState(false);
   const [played, setPlayed] = React.useState(false);
-  /* The marimba held upright lies turned a quarter turn (the stage says so
-     once it has measured); first guess from the window, so the sheet does
-     not open in the wrong layout for a frame. */
-  const [turned, setTurned] = React.useState(
-    () => typeof matchMedia === 'function' && matchMedia('(orientation: portrait)').matches,
-  );
   const [stageError, setStageError] = React.useState(false);
 
   /* The demo, once the sheet's session exists — and never again after the
@@ -120,14 +120,6 @@ export function SessionPlay({
   }
 
   const said = announcement(clock);
-  const marimba = instrument.id === 'marimba';
-  /* The marimba keeps its own experiment's layout in landscape (Ben, after
-     R0). Upright, its bars are turned and there is height to spare, so it
-     takes the harp's layout like the other two. */
-  const compact = marimba && !turned;
-  /* THE SHEET'S HEADLINE IS A SENTENCE, as each experiment's <h1> was — its
-     own field since the play step got its own words (Ben, 2026-11-09). */
-  const headline = instrument.focusHeadline;
   /* How to play, for the device in hand: a finger, or a mouse and keys. */
   const howTo = React.useMemo(
     () => `${instrument.playMd}\n\n${isTouchScreen() ? instrument.playTouchMd : instrument.playPointerMd}`,
@@ -136,6 +128,34 @@ export function SessionPlay({
   const headRef = React.useRef<HTMLDivElement>(null);
   const footRef = React.useRef<HTMLDivElement>(null);
   const canvasLabel = isInstrumentId(instrument.id) ? t(`session.play.canvas.${instrument.id}`) : exercise.name;
+
+  /* THE BAR, read every frame from the clock's own timestamps — the host
+     reports four times a second, the bar draws sixty. */
+  const clockRef = React.useRef(clock);
+  clockRef.current = clock;
+  const totalRef = React.useRef(timerSeconds);
+  totalRef.current = timerSeconds;
+  const readProgress = React.useCallback(() => {
+    const leftMs = remainingMs(clockRef.current, performance.now());
+    const totalMs = totalRef.current * 1000;
+    return {
+      share: totalMs > 0 ? 1 - leftMs / totalMs : 1,
+      text: t('session.focus.remaining', { time: leftClock(leftMs / 1000) }),
+    };
+  }, [t]);
+
+  /* THE WAY ON (Ben's comments on Figma 375:9175, the listen sheet's rules):
+     while the timer runs, „Bereit zum Reflektieren?“ is a SECONDARY inside
+     the open instruction; at 0:00 it is the row's PRIMARY with an arrow, and
+     the instruction's toggle becomes an info icon beside the play button. */
+  const done = clock.phase === 'expired';
+  const [instructionOpen, setInstructionOpen] = React.useState(false);
+  const instructionLabel = instructionOpen
+    ? t('session.focus.instructionHide')
+    : t('session.focus.instructionShow');
+  const toggleInstruction = () => setInstructionOpen((open) => !open);
+  const transport = TRANSPORT[clock.phase];
+  const toggleClock = () => session?.clock.dispatch({ type: 'TOGGLE', at: performance.now() });
 
   return (
     <>
@@ -151,9 +171,9 @@ export function SessionPlay({
           onOpenChange={(next) => { if (!next) close(); }}
           title={exercise.name}
           closeLabel={t('session.play.close')}
-          /* The marimba keeps its experiment's layout (Ben, after R0): one line
-             at the very top, the small clock in the foot row. */
-          density={compact ? 'compact' : 'default'}
+          progress={{ label: t('session.focus.progress'), read: readProgress }}
+          headRef={headRef}
+          footRef={footRef}
           stage={immersive ? (
             <InstrumentStage
               definition={definition}
@@ -166,58 +186,68 @@ export function SessionPlay({
               onSession={setSession}
               onDemo={() => setDemoSaid(true)}
               onPlayed={() => setPlayed(true)}
-              onTurn={setTurned}
               onError={(error) => { console.error('[musie] instrument:', error); setStageError(true); }}
               label={canvasLabel}
               insetTop={headRef}
               insetBottom={footRef}
             />
           ) : undefined}
-          header={
-            <div ref={headRef} className="musie-play__head" data-compact={compact ? 'true' : undefined}>
-              <h2 className="musie-play__headline">{headline}</h2>
-              {/* The demo, a load failure: polite, and in the marimba's one
-                  line where its experiment kept its note. For the harp and the
-                  kalimba it is said, not drawn — their experiments had no line
-                  there, and a line appearing would move the instrument. */}
-              <p
-                className={compact ? 'musie-play__note' : 'musy-sr-only'}
-                role="status"
-                aria-live="polite"
-              >
-                {stageError ? t('session.play.loadError') : demoSaid && !played ? t('session.play.demo') : ''}
-              </p>
-            </div>
-          }
-          foot={
-            <div ref={footRef} className="musie-play__foot">
-              <Countdown
-                className="musie-play__clock"
-                size={compact ? 'compact' : 'display'}
-                remainingSeconds={remainingSeconds(clock, performance.now())}
-                state={PHASE_TO_COUNTDOWN[clock.phase]}
-                onToggle={() => session?.clock.dispatch({ type: 'TOGGLE', at: performance.now() })}
-                caption={clock.phase === 'expired' ? t('session.play.timer.done') : t('session.play.timer.caption')}
-                playLabel={t('session.play.timer.play')}
-                resumeLabel={t('session.play.timer.resume')}
-                pauseLabel={t('session.play.timer.pause')}
-                restartLabel={t('session.play.timer.restart')}
-                trackLabel={t('session.play.timer.name')}
-                announcement={said === null ? '' : t(`session.play.timer.${said.key}`)}
+          lead={(
+            <>
+              <IconButton
+                glyph={transport.glyph}
+                label={t(transport.label)}
+                tooltip={false}
+                disabled={session === null}
+                onClick={toggleClock}
               />
-              {/* UNDER THE CLOCK, its row shut until the person pauses or 0:00 —
-                  not when the sheet opens on a clock its closing paused;
-                  opening, it pushes the clock up (Ben, 2026-11-09). */}
-              <div className="musie-play__done" data-waiting={showContinueInSheet(clock) ? undefined : 'true'} inert={!showContinueInSheet(clock)}>
-                <div className="musie-play__done-clip">
-                  <div className="musie-play__done-row">
-                    <Button onClick={onAdvance}>{t('session.play.continue')}</Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          }
-        />
+              {done && (
+                <IconButton
+                  glyph={Info}
+                  label={instructionLabel}
+                  tooltip={false}
+                  aria-expanded={instructionOpen}
+                  onClick={toggleInstruction}
+                />
+              )}
+            </>
+          )}
+          foot={done ? (
+            <Button variant="primary" size="min" wrap leadingIcon={ArrowRight} onClick={onAdvance}>
+              {t('session.focus.reflect')}
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="min"
+              wrap
+              leadingIcon={Info}
+              aria-expanded={instructionOpen}
+              onClick={toggleInstruction}
+            >
+              {instructionLabel}
+            </Button>
+          )}
+          instruction={{
+            open: instructionOpen,
+            text: <div className="musie-focus__words"><Markdown md={howTo} /></div>,
+            action: done ? undefined : (
+              <Button variant="secondary" size="min" wrap onClick={onAdvance}>
+                {t('session.focus.reflect')}
+              </Button>
+            ),
+          }}
+        >
+          {/* The demo, a load failure, the timer's turns: said, not drawn —
+              the instrument has the whole frame. */}
+          <p className="musy-sr-only" role="status" aria-live="polite">
+            {stageError
+              ? t('session.play.loadError')
+              : demoSaid && !played
+                ? t('session.play.demo')
+                : said === null ? '' : t(`session.play.timer.${said.key}`)}
+          </p>
+        </Sheet>
       )}
     </>
   );

@@ -308,8 +308,6 @@ function PreviewBody({
             drawing={false}
             error={null}
             onDraw={() => { /* nothing to draw from. */ }}
-            sheetOpen={sheetOpen}
-            onSheetOpenChange={setSheetOpen}
           />
         )}
 

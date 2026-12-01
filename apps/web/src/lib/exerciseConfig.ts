@@ -168,7 +168,7 @@ export interface StepCopy {
    * `continueLabel`: there is no app default for it to fall back to, which is
    * why it is a field of its own rather than a second meaning of
    * `secondaryLabel`. The play step's `continueLabel` is the way on inside the
-   * sheet, `session.play.continue`.
+   * sheet, `session.focus.reflect`.
    */
   playCta?: string;
   /** Overrides for a digital run — the cards are on screen, not on a table. */

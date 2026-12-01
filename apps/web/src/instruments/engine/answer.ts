@@ -214,6 +214,48 @@ export function compose(
   });
 }
 
+/**
+ * ── THE OPENING — Ben, 2026-11-30 ────────────────────────────────────────
+ * „Wenn der User am Anfang direkt auf Play drückt, dann fängt Musie direkt
+ * das Spielen an, und zwar eine Sequenz mit 5 Tönen, die auf einem Akkord
+ * endet.“ Played when the PLAY BUTTON starts the timer — not when a first own
+ * note does: whoever starts by playing has already begun the conversation.
+ *
+ * Five steps, the fifth a chord: four notes arching above the instrument's
+ * lowest home degree (+2, +4, +3, +1) and stepping down towards it, then the
+ * home degrees together — `config.home`, the notes every answer already ends
+ * on, so the opening ends where Musie always comes to rest. The chord is
+ * strummed a few milliseconds apart, as a hand would. The timings are by ear
+ * and live here, beside the composer, rather than in `answer.json`, which
+ * `sources.test.ts` holds to the experiments.
+ */
+export const OPENING = {
+  /** The melody's steps, above the lowest home degree. */
+  steps: [2, 4, 3, 1],
+  stepMs: 520,
+  chordAtMs: 2200,
+  strumMs: 45,
+  velocity: 0.55,
+  chordVelocity: 0.6,
+} as const;
+
+export function openingPhrase(home: readonly number[], degrees: number): AnswerNote[] {
+  if (degrees <= 0) return [];
+  const top = degrees - 1;
+  const chord = [...new Set(home.filter((d) => d >= 0 && d <= top))].sort((a, b) => a - b);
+  const root = chord[0] ?? 0;
+  const notes: AnswerNote[] = OPENING.steps.map((step, k) => ({
+    degree: clamp(root + step, 0, top),
+    t: k * OPENING.stepMs,
+    velocity: OPENING.velocity,
+    roll: false,
+  }));
+  (chord.length > 0 ? chord : [root]).forEach((degree, k) => {
+    notes.push({ degree, t: OPENING.chordAtMs + k * OPENING.strumMs, velocity: OPENING.chordVelocity, roll: false });
+  });
+  return notes;
+}
+
 export interface AnsweredMeta {
   /** Strokes in the phrase that was answered. */
   heard: number;
@@ -247,6 +289,11 @@ export interface Conversation {
   interrupt(): void;
   /** Interrupt, and forget the phrase and the pending pause (`quiet` in the harp). */
   stop(): void;
+  /**
+   * Musie plays these notes now, in either mode — the opening. Like an
+   * answer: interrupted by an own note or a finger, never counted as played.
+   */
+  perform(notes: AnswerNote[]): void;
   answering(): boolean;
   /** Strokes waiting for a pause. */
   phraseLength(): number;
@@ -347,6 +394,12 @@ export function createConversation(deps: ConversationDeps): Conversation {
       interrupt();
       clearPause();
       phrase = [];
+    },
+    perform(notes) {
+      interrupt();
+      clearPause();
+      phrase = [];
+      if (notes.length > 0) playAnswer(notes);
     },
     answering: () => answering,
     phraseLength: () => phrase.length,

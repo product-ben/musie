@@ -44,7 +44,7 @@ import type {
   StageBox,
   Stroke,
 } from '../types';
-import { createConversation } from './answer';
+import { createConversation, openingPhrase } from './answer';
 import type { AnsweredMeta } from './answer';
 import { engineAudio } from './audio';
 import type { EngineAudio } from './audio';
@@ -221,9 +221,21 @@ export function createInstrumentSession(options: InstrumentSessionOptions, env: 
       conversation.stop();
       onboarding?.cancel();
     }
+    const before = clockState;
     const next = clockReducer(clockState, action);
     if (next === clockState) return;
     clockState = next;
+    /* PAUSE STOPS MUSIE TOO (Ben, 2026-11-30: „Klick auf Pause stoppt auch
+       das Spiel von Musie“) — an answer or the opening that is sounding fades,
+       and the phrase it was listening to is forgotten. Closing the sheet
+       pauses the same way. */
+    if (before.phase === 'running' && next.phase === 'paused') conversation.stop();
+    /* THE PLAY BUTTON AT THE START: Musie opens (`openingPhrase`). Not a
+       first own note — that is the person opening. */
+    if (before.phase === 'unstarted' && next.phase === 'running' && action.type !== 'OWN_NOTE') {
+      onboarding?.cancel();
+      conversation.perform(openingPhrase(definition.answer.home, adapter?.degrees ?? 0));
+    }
     syncClockTimer();
     options.onClock?.(next);
     clockListeners.forEach((fn) => fn(next));

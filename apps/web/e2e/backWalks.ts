@@ -97,7 +97,12 @@ export async function backThroughSelect(page: Page, locale: Locale) {
   await onStep(page, 'intro');
 }
 
-/** Ansehen (Freie Bahn): the picture sheet's × leaves no dead entry. */
+/**
+ * Ansehen (Freie Bahn): one Back from the step is the intro. The picture
+ * sheet this walk used to open and close with its × is gone (focus sheet,
+ * second round, 2026-11-30): the card is shown on the step itself, so there
+ * is no layer to leave a dead entry behind.
+ */
 export async function backThroughView(page: Page, locale: Locale) {
   await withLocale(page, locale);
   await reachTheLibrary(page, locale);
@@ -106,13 +111,8 @@ export async function backThroughView(page: Page, locale: Locale) {
   await page.getByRole('radio', { name: label(locale, 'session.intro.cards.digital'), exact: true }).click();
   await page.getByRole('button', { name: label(locale, 'session.intro.drawRandom'), exact: true }).click();
   await onStep(page, 'view');
+  await expect(page.getByRole('button', { name: label(locale, 'session.view.expand'), exact: true })).toHaveCount(0);
 
-  await page.getByRole('button', { name: label(locale, 'session.view.expand'), exact: true }).click();
-  await onSheet(page, 'view');
-  await page.getByRole('button', { name: label(locale, 'session.cards.close'), exact: true }).click();
-  await onStep(page, 'view');
-
-  /* Measured on `main`: this Back did nothing — a second /view was behind. */
   await page.goBack();
   await onStep(page, 'intro');
 }
@@ -146,7 +146,11 @@ async function toReflect(page: Page, locale: Locale) {
     await page.waitForTimeout(300);
   }
   await page.getByRole('button', { name: new RegExp(`^${label(locale, 'session.play.timer.pause')}`) }).click();
-  await page.getByRole('button', { name: label(locale, 'session.play.continue') }).first().click();
+  /* The way on from inside the sheet (focus sheet, 2026-11-30): while the
+     minimum runs it sits in the instruction, behind „Was sollte ich machen?“. */
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: label(locale, 'session.focus.instructionShow'), exact: true }).click();
+  await sheet.getByRole('button', { name: label(locale, 'session.focus.reflect'), exact: true }).click();
   await onStep(page, 'reflect');
 }
 
