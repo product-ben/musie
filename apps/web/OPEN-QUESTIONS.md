@@ -13561,3 +13561,45 @@ which then asks once per answer: a chord in 45 % of answers, 0.45 per answer,
 on the last note in 40 % — the end where it fits, else the longest note.
 `START` is now:
 `#on=faster,followTempo,longer,growing,noTiny,fewer,wider,chordOne&timesYours=2.5&maxNotes=9&growRounds=4&chordChance=0.4&fig=frage,pendel&wann=schluss,lang,allein&akk=quinte,dreiklang`.
+
+## Musie answers like „Duett 01“, on all three instruments (2026-12-01)
+
+Ben, after testing the experiment on localhost: „mit höchstens einer pro
+Antwort passt es gut. … dieses gesamte Spielverhalten für alle Instrumente
+implementieren.“ The app's conversation answered with `compose` / `pauseMs` —
+Lucia's marimba v6, for all three — and now answers with
+`src/instruments/engine/duet.ts` and `chords.ts`: his combination,
+`#on=faster,followTempo,longer,growing,noTiny,fewer,wider,chordOne&timesYours=2.5&maxNotes=9&growRounds=4&chordChance=0.4&fig=frage,pendel&wann=schluss,lang,allein&akk=quinte,dreiklang`.
+
+- **Rebuilt, not copied.** Only what that combination switches on, every
+  slider a constant (`DUET`, `CHORD`). `duet.test.ts` runs the experiment's own
+  `compose2` / `pause2` with that address beside them — 400 seeded phrases per
+  instrument over a growing conversation, both figures, short answers, the
+  one-note chord and chords all reached — and they agree note for note and
+  wait for wait. A one-step slip in the port turns all three red.
+- **The experiment is load-bearing now** (CLAUDE.md rule 10). Its start can
+  keep moving; the app follows only when someone changes `DUET` and the
+  address in the test together.
+- **`compose` and `pauseMs` stay** in `answer.ts`, unused by the app's
+  conversation: they are what the experiment calls „wie heute“ and proves
+  „Alles aus“ against, and `duet.ts`'s plain answer is `compose` with hooks.
+  The experiment's panel still says „heute“ for them; it now means „until
+  2026-12-01“. Not reworded.
+- **The new numbers live in code, not in `answer.json` / `instrument_sounds`.**
+  Putting them in the config would be a content migration and `db:sync` for
+  values nobody tunes at /maintenance. If Lucia should tune them there, they
+  move — not done.
+- **Two things that are now true and were not:**
+  - A first note alone is answered after 1.05 s (the fallback median 600 ms ×
+    2.5 × 0.7). Someone who plays a note, waits a little over a second, then
+    goes on gets an answer after that first note; until now it took 1.8 s.
+    It is what „Schneller einsteigen“ does in the experiment, which Ben heard.
+  - The exercises' copy — „Sie greift etwas aus deinem Spiel auf, ohne es
+    nachzuspielen“ / „without copying it“ (`20261109100000_instruments.sql`) —
+    is a little less true: „Frage und Antwort“ begins with up to three of their
+    own notes, exactly. Content, so a migration and Ben's call; not changed.
+- **Checked** on the app's real stage (`InstrumentStage`, host, adapters,
+  sound) with the app's own conversation, by serving the duett page without
+  its shim: harp, kalimba and marimba each answer 1.0 s after the last note
+  (was 1.8 s), four rounds each, no console error. Not walked through the
+  signed-in app.
