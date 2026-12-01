@@ -13745,251 +13745,91 @@ version, so it was measured rather than argued:
 
 The entry above's "What I need from Ben" on D8 is answered by this.
 
----
+### Follow-up, 2026-12-01 — „Manchmal nur wenig“
 
-# The focus sheet in the app (2026-11-30)
+Feedback Ben passed on: it was nice, before, that Musie sometimes played very
+little. Measured over 1,200 random phrases (1–12 notes, three instruments):
+with every switch off, 60 % of answers have three notes or fewer; with `START`,
+20 % — and those are nearly all the one-note „Ein Akkord als Antwort“ to a
+phrase of one or two notes. „Darf länger spielen“, „Kommt in Fahrt“ and „Keine
+Mini-Antworten“ together had taken out every 2–3 note answer (1 %).
 
-## Focus sheet — the experiment's layout, built into the app, and what was read into Ben's answers
+- **A switch „Manchmal nur wenig“** (`fewer`) under „Länger und spannender“:
+  with „Wie oft“ (`fewChance`, 25 %) an answer is cut to „Dann“ (`fewNotes`,
+  2–3 notes — today's short answer), whatever the length switches allow, and
+  „Keine Mini-Antworten“ gives way for that answer. A figure still answers if
+  one fits so few notes; Frage and Pendel need four, so in `START` a short
+  answer is today's answer, and the pill and the log call it „Kurz“.
+- **With it at 25 %:** three notes or fewer in 42 % of answers, two or three in
+  22 %, the mean from 6.1 to 5.1 notes. At 40 %: 53 %.
+- **On in `START`** so the bare address tests it; `START` changing means a
+  browser's stored state gives way to it (#107). Local only on 2026-12-01 —
+  Ben tests it on localhost before anything is pushed.
+- Off, nothing is drawn, so every-switch-off is still the app note for note.
 
-Where: `packages/design-system/src/Sheet.tsx`, `ProgressBar.tsx`;
-`src/components/SessionListen.tsx`, `SessionPlay.tsx`, `CardSheet.tsx`;
-`src/picturePlay/`; `supabase/migrations/20261130141800_listen_copy_play_with_the_picture.sql`
+### Follow-up, 2026-12-01 — the chord at the end only sometimes
 
-What I checked: Ben's answers in the plan „Fokus-Sheet: Plan für die
-Umsetzung in der App“ (Claude Doc, 2026-11-30), the experiment
-`/experiments/focus-sheet/` (vollbild branch, 261130-1149), and the Sheet's
-eight consumers.
+Ben, testing on localhost: „jetzt ist der Akkord immer am Ende, der soll nur
+manchmal da sein.“ „Wie oft, wo einer passt“ (`chordChance`) was 100 % in
+`START`, so „Am Schluss“ put a chord on every answer.
 
-What I did:
+- **`START` now has it at 40 %** — no new code. Measured over 1,200 phrases:
+  a chord on the last note in 40 % of answers (was 100 %), any chord in 58 %,
+  0.69 per answer (was 1.54).
+- **The same slider governs every moment**, so „Auf langen Tönen“ and „Ein
+  Akkord als Antwort“ come at 40 % too: a phrase of one or two notes gets the
+  one-note chord answer 41 % of the time instead of always. If the end alone
+  should be rarer, that is a chance per moment — not built.
+- With „Höchstens einer pro Antwort“ as well: any chord in 45 %, 0.45 per
+  answer.
 
-- **`Sheet` itself is the new layout**, not a second component beside it
-  („alle die neue Variante“). A head row over the frame (`progress`, then
-  the Sheet's own X), one foot row (`lead` · `foot`), and an `instruction`
-  that slides up from below the screen. A sheet with a picture gets a CARD in
-  the window's shape. Every consumer took the layout without a prop change,
-  except `CardSheet` (its pages draw `SheetPicture`) and `SessionPlay`
-  (`density` is gone).
-- **The card walk crops now (cover)**, which overturns the 2026-10-14 rule
-  „never `cover`, the composition is the exercise“ in `shell.css`. Ben asked
-  for it explicitly: „genau wie im Experiment die Bilder entweder in
-  hochkant oder landscape“.
-- **„Immer dieselbe Frage/Instruction“** is read as: the whole `listen_md`,
-  and this run's question under it where the exercise rotates questions,
-  identical on the overview and in the sheet. The overview used to show only
-  the heading and the sheet only the question. The new copy („… Wenn du
-  magst, spiele dabei mit dem Bild“) would otherwise show nowhere for the two
-  card exercises, which are the only ones that rotate.
-- **Rotation on the overview only**, one press („Hilf mir bitte“ removed;
-  `session.listen.questionHelp` deleted).
-- **Picture or words.** The picture variant shows only in digital mode with a
-  card. Every listening exercise, and a card held in the hand, gets the words
-  in the frame, with skip-intro and mute directly under them.
-- **The way on** follows Ben's comments on 375:9175, in both sheets. While the
-  minimum runs it is a secondary inside the instruction, or in the row where
-  there is nothing to open. Once met it is the row's primary with an arrow,
-  and the toggle becomes an info icon. On the overview and the play step's
-  row it is a secondary after the first visit (listen) or the first note
-  (play), and the primary at the end. One label everywhere:
-  `session.focus.reflect`. `session.listen.start` and `session.play.continue`
-  were deleted.
-- **Instruments, all three:** the stage full width, the bar from the clock,
-  play and pause on the left, how-to-play behind „Was sollte ich machen?“. No
-  headline. `instrument.focusHeadline` is still loaded and no longer shown;
-  the column stays.
-- **The X and the bar stand `--sp-5` in from the frame**, where Figma draws
-  22 and 23 px. No token holds those numbers; the difference is 2 px.
+### Follow-up, 2026-12-01 — at most one chord per answer
 
-Why: these are Ben's answers. The interpretations are the narrowest reading
-that keeps all of them true at once.
+Ben, on localhost: „mit höchstens einer pro Antwort passt es gut.“ `START`
+turns on „Höchstens einer pro Antwort“ (`chordOne`) beside „Wie oft“ at 40 %,
+which then asks once per answer: a chord in 45 % of answers, 0.45 per answer,
+on the last note in 40 % — the end where it fits, else the longest note.
+`START` is now:
+`#on=faster,followTempo,longer,growing,noTiny,fewer,wider,chordOne&timesYours=2.5&maxNotes=9&growRounds=4&chordChance=0.4&fig=frage,pendel&wann=schluss,lang,allein&akk=quinte,dreiklang`.
 
-What I need from Ben:
+## Musie answers like „Duett 01“, on all three instruments (2026-12-01)
 
-1. **Test on a phone**: the effects' speed (numbers below), the bar's pill on
-   a tap, the instruction's slide.
-2. **The experiment page /experiments/focus-sheet/261127-1218/ is built from
-   the app's current source** (`vite.config.ts` renders the real
-   `SessionListen`). After this merges and deploys, it shows the new sheet
-   inside the old experiment's fullscreen harness. Delete it, or leave it.
-3. **Six e2e walks fail on `main` too**, measured on the same private stack
-   with main's code: both digitalcards walks (they wait for „mindestens 1:30“,
-   but the length has been chosen per run since 11-26, and a `view` step),
-   the three instruments walks (intro copy „nicht auf voller Lautstärke“),
-   and session.spec (the stage transport behind the sheet). I updated their
-   references to the deleted keys so they compile. The parts I changed are
-   not reached by them; the browser walk below covers those.
+Ben, after testing the experiment on localhost: „mit höchstens einer pro
+Antwort passt es gut. … dieses gesamte Spielverhalten für alle Instrumente
+implementieren.“ The app's conversation answered with `compose` / `pauseMs` —
+Lucia's marimba v6, for all three — and now answers with
+`src/instruments/engine/duet.ts` and `chords.ts`: his combination,
+`#on=faster,followTempo,longer,growing,noTiny,fewer,wider,chordOne&timesYours=2.5&maxNotes=9&growRounds=4&chordChance=0.4&fig=frage,pendel&wann=schluss,lang,allein&akk=quinte,dreiklang`.
 
-## Focus sheet — measured, 2026-11-30
-
-Where: a throwaway Playwright walk against a private Supabase stack
-(project `musie-focus-sheet`, ports +300), with this branch's migrations and
-the dev server on 5187.
-
-What I checked, Chromium and WebKit, 393 × 852 and 1280 × 800:
-
-- **Card sheet:** frame 361 × 760 portrait, 1248 × 702 landscape (16:9).
-  With the instruction open the frame shrinks to 458 px and the layer stays
-  760 px: masked, not resized. The X is disabled while the menu is open,
-  the choice is stored in `sessionStorage`, and the reset shows after a touch.
-  The pill says „noch 1:58“. The overview's „Bereit zum Reflektieren?“ is
-  enabled after the visit. No console errors.
-- **Bodyscan:** words in the frame, the secondary way on in the row. The mute
-  switch did not show, because the private stack has no cut files to sign.
-  Not seen in a browser.
-- **Harfe:** the bar and the strings behind, the how-to sliding up.
-- **The other sheets** (card walk select and view, the three reflect sheets,
-  the goal sheet): open, the X at 321/28 on a phone, no errors.
-- **Effects while dragging**, Chromium at DPR 3 (the effects cap at 2), CPU
-  1× and 4× throttled: all four hold 60 fps (median 16.7 ms, p95 ≤ 16.8 ms).
-  Morphen at 4× dropped one frame (33 ms). The GPU is not throttled by this,
-  so it is a CPU floor, not a phone.
-- **Found and fixed on the way:**
-  - Under StrictMode the effect's second mount got the first mount's lost
-    WebGL context back, so the canvas now makes a fresh `<canvas>` per mount.
-  - An empty content box over the picture swallowed every touch, so it is no
-    longer drawn there.
-  - Lightbox portals a commit late, so the card was never measured; the root
-    is now held in state.
-  - A resized card left the page scroller between two pages; it re-snaps now.
-
-What I need from Ben: nothing, just recording it.
-
-## Focus sheet — left behind on purpose
-
-Where: `src/lib/questions.ts` (`isHelperRevealed`, `rememberHelperRevealed`,
-`forgetHelperRevealed`), `src/lib/exerciseConfig.ts` (`question_helper_ladder`),
-`src/instruments/engine/clock.ts` (`showContinueInSheet`)
-
-What I did: left them in place. Nothing on screen reads the helper any more,
-and `showContinueInSheet` has no caller. Removing them touches the builder's
-feature list and two test files, which is a separate change.
-
-What I need from Ben: nothing; a cleanup for later.
-
-## Focus sheet, second round — Ben's six changes after testing (2026-11-30)
-
-Where: `src/content/questions.ts`, `SessionListen.tsx`, `CardSheet.tsx`,
-`SessionView.tsx`, `supabase/content/music.json` +
-`20261130155135_music_bodyscan_intro.sql`, `src/instruments/engine/answer.ts`
-and `host.ts`, `packages/design-system/src/Sheet.tsx`
-
-What I did:
-
-1. **The question is the headline.** The two card exercises' three questions
-   now carry Ben's three lines as their `listen` text, and the step's headline
-   on the overview and in the sheet IS the question. The reject button and
-   its keys are gone; the per-session draw (`nextQuestion`) is the rotation.
-   **Changed beyond the ask:** lq-03's `reflect` line says „gesehen“ instead
-   of „gespürt“, because its listen line now asks where you SEE the notes.
-   The helpers are untouched and shown nowhere in a run.
-2. **The five-card walk** opens on the first card with its words slid up
-   (instruction, open by default, toggled in the row). The chevrons show
-   from the first card, with previous disabled there, and „Weiter“ comes on
-   the last. New copy: „Sieh dir die fünf Karten an und atme zu jeder
-   einmal ein und aus.“ `session.cards.first` deleted. **Not done:** picture
-   effects on the walk's cards. „wie bei #1“ was read as the layout, not the
-   effects.
-3. **The view step** shows its card in the room it has (portrait at most
-   9:16, or 16:9, by the shape of that room), cropped, with no expand button,
-   so there is no sheet on that step any more. It reuses `SheetPicture`
-   outside a Sheet, which makes a general cover-picture component a request
-   (L14.3); not built.
-4. **The picture with effects in the analogue run too**, whenever the session
-   has a card.
-5. **Bodyscan gets „Intro überspringen“ beside the mute switch.** Its cut had
-   no mark. I put it at **0:58**: measured on the voice-only file, that is
-   where the voice resumes after its longest pause (8 s) in the first two
-   minutes. Not checked by ear. `music.json` → `pnpm music:migration` (cuts
-   only); `music.test.ts`'s „marks the Klangreise and nothing else“ became
-   „…at 1:35 and the Bodyscan at 0:58“. On a phone the two controls need
-   about 420 px and the column has 329, so they wrap there.
-6. **Instruments:**
-   - Pause stops Musie, both the answer that is sounding and the phrase it
-     was waiting on (`conversation.stop()` on running → paused, closing the
-     sheet included).
-   - The Play button at the start makes Musie open with four notes arching
-     above the lowest home degree (+2, +4, +3, +1), then the home chord,
-     strummed: five steps, the fifth a chord. It plays in **both modes**,
-     solo included, because the press asks for it. A first own note starts
-     the clock without it.
-   - The timings (520 ms steps, chord at 2.2 s) are by ear and unheard;
-     tune on a device. Four new host tests.
-
-What I need from Ben:
-- Is 0:58 where the Bodyscan's introduction ends?
-- Should the opening also play in solo?
-- Should the walk's cards get the effects?
-
-## Focus sheet in Storybook — the effects and the card frame moved into the design system (2026-12-01)
-
-Where: `packages/design-system/src/PicturePlay.tsx` (+ `src/picturePlay/`),
-`src/PictureCard.tsx`, `musy-components.css` §25c–25d,
-`stories/Sheet.stories.tsx`, `PicturePlay.stories.tsx`,
-`PictureCard.stories.tsx`; here `src/picturePlay/effects.ts`,
-`SessionListen.tsx`, `SessionView.tsx`, `shell.css`
-
-What I checked: Ben's ask, „apply all the changes we made here on storybook
-level“, and his answer when asked how far: „Move them into the DS“ (not
-„stories only“). The Sheet stories still showed the walk's old lead page and
-a picture with no pen, effect or question.
-
-What I did:
-
-- **`PicturePlay` + `PicturePlayMenu`** are the system's: the canvas and
-  the four WebGL effects (moved with `git mv`, unchanged), and the pen, reset
-  and menu. The menu reads the Sheet's own `--musy-sheet-head-inset` /
-  `--musy-sheet-below-head`, so the app's copy of that sum
-  (`--musie-focus-corner`) is gone. The settle timer moved INTO
-  `PicturePlay` (`onSettle`), because how long an effect takes to heal is a
-  fact about the effect.
-- **`PictureCard`** is the system's: the room-shaped card from the view
-  step, which closes the L14.3 request logged in the second round. The app's
-  `.musie-cardshow` now only says how tall the room is.
-- **The app keeps what the product decides**: the per-tab draw, the stored
-  choice and the catalogue words (`effects.ts`, its tests unchanged but for
-  the list's shape).
-- **Sheet's stories mirror the screens**, with the app's English copy:
-  the walk (five cards, words up, chevrons from the first card, Continue on
-  the last), Focus Picture with live effects and the pen menu, a new Focus
-  Picture Met, Focus Text as the Bodyscan with skip and mute, Focus Stage as
-  the instruments. `WithStage` went (the instruments have no headline any
-  more); `SingleBody` and `OnePage` say what they are now.
-
-Why: Storybook can only show what the design system holds, and Ben chose
-the move over a still picture.
-
-What I need from Ben: nothing, just recording it. The app's behaviour is
-meant to be unchanged; the bench walk re-ran after the move.
-
-## Experiment „Fokus-Sheet“ frozen: both versions are static pages, the source retired (2026-12-01)
-
-Where: `apps/web/public/experiments/focus-sheet/261127-1218/` and
-`261130-1149/`; `apps/web/experiments/focus-sheet/` (deleted);
-`apps/web/package.json`
-
-What I checked: Ben, „PR with everything please“ — the app's focus sheet
-and the experiment branch `experiment/focus-sheet-effect-menu` (the version
-he tested, 261130-1149), which had never been merged. Its build renders the
-app's real `SessionListen` and patches its way-on button by exact text; that
-text is gone since the app's first round, so merged as it was, the build
-fails — and fixed, it would show the new app inside the old harness, which
-is the question „Delete it, or leave it“ I left open in the first round.
-
-What I did:
-
-- **Both versions are static snapshots now**, the way rule 10 keeps every
-  older one: 261127-1218 as the experiment branch froze it, and 261130-1149
-  built in its own worktree against the app source it was made for (the
-  page, `harfe/` and `text/`, its script, stylesheet and fonts; the effect
-  pages were already in `public/`). The bundle reads no database and sends
-  no analytics; its media are the app's own files.
-- **The source is retired**: `experiments/focus-sheet/` and its build,
-  typecheck and dev scripts. The app is its successor; what Ben tried stays
-  reachable at the same two addresses.
-- The experiment's log entries came along with the branch, above the app's.
-
-Why: „Leave it“ done honestly — the pages Ben tested, unchanged — without a
-build that can no longer be right.
-
-What I need from Ben: nothing, just recording it. The two pages are
-`/experiments/focus-sheet/261127-1218/` and `/experiments/focus-sheet/261130-1149/`
-(plus `harfe/` and `text/`).
+- **Rebuilt, not copied.** Only what that combination switches on, every
+  slider a constant (`DUET`, `CHORD`). `duet.test.ts` runs the experiment's own
+  `compose2` / `pause2` with that address beside them — 400 seeded phrases per
+  instrument over a growing conversation, both figures, short answers, the
+  one-note chord and chords all reached — and they agree note for note and
+  wait for wait. A one-step slip in the port turns all three red.
+- **The experiment is load-bearing now** (CLAUDE.md rule 10). Its start can
+  keep moving; the app follows only when someone changes `DUET` and the
+  address in the test together.
+- **`compose` and `pauseMs` stay** in `answer.ts`, unused by the app's
+  conversation: they are what the experiment calls „wie heute“ and proves
+  „Alles aus“ against, and `duet.ts`'s plain answer is `compose` with hooks.
+  The experiment's panel still says „heute“ for them; it now means „until
+  2026-12-01“. Not reworded.
+- **The new numbers live in code, not in `answer.json` / `instrument_sounds`.**
+  Putting them in the config would be a content migration and `db:sync` for
+  values nobody tunes at /maintenance. If Lucia should tune them there, they
+  move — not done.
+- **Two things that are now true and were not:**
+  - A first note alone is answered after 1.05 s (the fallback median 600 ms ×
+    2.5 × 0.7). Someone who plays a note, waits a little over a second, then
+    goes on gets an answer after that first note; until now it took 1.8 s.
+    It is what „Schneller einsteigen“ does in the experiment, which Ben heard.
+  - The exercises' copy — „Sie greift etwas aus deinem Spiel auf, ohne es
+    nachzuspielen“ / „without copying it“ (`20261109100000_instruments.sql`) —
+    is a little less true: „Frage und Antwort“ begins with up to three of their
+    own notes, exactly. Content, so a migration and Ben's call; not changed.
+- **Checked** on the app's real stage (`InstrumentStage`, host, adapters,
+  sound) with the app's own conversation, by serving the duett page without
+  its shim: harp, kalimba and marimba each answer 1.0 s after the last note
+  (was 1.8 s), four rounds each, no console error. Not walked through the
+  signed-in app.

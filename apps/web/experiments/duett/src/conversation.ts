@@ -154,6 +154,7 @@ export function createConversation(deps: ConversationDeps): Conversation {
       heard: heard.length,
       notes: composed.length,
       cap: composed.cap,
+      few: composed.few,
       waitMs: Math.round(deps.now() - heard[heard.length - 1].at),
       ending: pause.ending,
       learn: settings().learn ? run.learn : 1,

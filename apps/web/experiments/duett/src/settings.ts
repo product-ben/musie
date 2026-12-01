@@ -113,6 +113,16 @@ export interface Settings {
   growRounds: number;
   /** No 2–3 note answers to a longer phrase. */
   noTiny: boolean;
+  /**
+   * Now and then a short answer anyway, however long Musie may play — the
+   * variety today has, where every third answer is a short one. Goes before
+   * `noTiny` for that answer.
+   */
+  fewer: boolean;
+  /** …this often, 0 … 1. */
+  fewChance: number;
+  /** …of at most this many notes (at least 2, unless this is 1). */
+  fewNotes: number;
   /** May leave their register by more than one step. */
   wider: boolean;
   /** …by up to this many steps. */
@@ -168,6 +178,7 @@ export const DEFAULTS: Settings = {
   longer: false, timesYours: 1.5, maxNotes: 12,
   growing: false, growRounds: 6,
   noTiny: false,
+  fewer: false, fewChance: 0.25, fewNotes: 3,
   wider: false, widerBy: 3,
   figures: noFigures,
   figureShare: 1,
@@ -187,6 +198,10 @@ export const DEFAULTS: Settings = {
  * Ben's link of 2026-11-26, the third one (the first had no chords, the
  * second all six figures and „Wie viel länger“ at 3):
  * #on=faster,followTempo,longer,growing,noTiny,wider&timesYours=2.5&maxNotes=9&growRounds=4&fig=frage,pendel&wann=schluss,lang,allein&akk=quinte,dreiklang
+ * — plus „Manchmal nur wenig“ (2026-12-01, local only so far): the feedback was
+ * that it was nice when Musie sometimes played very little; and „Wie oft“ for
+ * chords at 40 % (Ben, the same day: „der Akkord ist immer am Ende, der soll
+ * nur manchmal da sein“), with „Höchstens einer pro Antwort“ („passt gut“).
  */
 export const START: Settings = {
   ...DEFAULTS,
@@ -195,15 +210,18 @@ export const START: Settings = {
   longer: true, timesYours: 2.5, maxNotes: 9,
   growing: true, growRounds: 4,
   noTiny: true,
+  fewer: true,
   wider: true,
   figures: { ...noFigures, frage: true, pendel: true },
   chordWhen: { ...noMoments, schluss: true, lang: true, allein: true },
   chordKinds: { ...noKinds, quinte: true, dreiklang: true },
+  chordChance: 0.4,
+  chordOne: true,
 };
 
 export const BOOL_KEYS: readonly BoolKey[] = [
   'faster', 'onLift', 'phraseEnd', 'learn', 'keepRhythm', 'followTempo', 'followDynamics',
-  'longer', 'growing', 'noTiny', 'wider', 'chordOne', 'chordRest', 'chordBelow',
+  'longer', 'growing', 'noTiny', 'fewer', 'wider', 'chordOne', 'chordRest', 'chordBelow',
 ];
 
 /** [min, max, step] for every slider. */
@@ -213,6 +231,8 @@ export const RANGES: Record<NumberKey, readonly [number, number, number]> = {
   timesYours: [1, 3, 0.1],
   maxNotes: [4, 24, 1],
   growRounds: [2, 16, 1],
+  fewChance: [0.05, 0.6, 0.05],
+  fewNotes: [1, 4, 1],
   widerBy: [1, 5, 1],
   figureShare: [0, 1, 0.05],
   ornamentChance: [0, 1, 0.05],

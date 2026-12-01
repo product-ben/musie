@@ -224,12 +224,13 @@ describe('played()', () => {
   it('a note or a finger coming down interrupts the answer, which fades', () => {
     const s = setup();
     s.play([1, 3, 2, 4, 6, 5, 4, 3], 400);
-    s.time.advance(1800);
-    expect(s.answered.length).toBe(1);
+    s.time.advance(1000); // the answer begins: its first note, and a chord with it if it has one
+    const sounded = s.answered.length;
+    expect(sounded).toBeGreaterThanOrEqual(1);
     s.host.holding(1);
     expect(s.voices[0].fade).toHaveBeenCalledWith(answer.interruptFadeTau);
     s.time.advance(1000);
-    expect(s.answered.length).toBe(1);
+    expect(s.answered.length).toBe(sounded);
   });
 
   it('switching to solo and quieting drops the pending answer', () => {
@@ -310,11 +311,11 @@ describe('the clock in the session', () => {
   it('Weiter stops the conversation and freezes the play time', () => {
     const s = setup();
     s.play([1, 3, 2, 4]);
-    s.time.advance(1000);
+    s.time.advance(900); // short of the 1 s pause
     s.session.clock.dispatch({ type: 'CONTINUE', at: s.time.now() });
     s.time.advance(60_000);
     expect(s.adapter.playAnswer).not.toHaveBeenCalled();
-    expect(s.session.playSecondsAt(s.time.now())).toBe(2); // 3 × 300 ms + 1000 ms, rounded
+    expect(s.session.playSecondsAt(s.time.now())).toBe(2); // 3 × 300 ms + 900 ms, rounded
   });
 });
 

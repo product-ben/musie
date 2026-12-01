@@ -121,9 +121,11 @@ function chordList(kinds: readonly ChordKind[]): string {
   return [...counts].map(([k, c]) => (c > 1 ? `${CHORD_KIND_TEXT[k].label} × ${c}` : CHORD_KIND_TEXT[k].label)).join(', ');
 }
 
-/** The answer's name from the repertoire: its figure, or „Wie heute“ / „Ein Akkord“. */
+/** The answer's name from the repertoire: its figure, or „Wie heute“ / „Ein Akkord“ — „Kurz“ when „Manchmal nur wenig“ drew it. */
 function figureName(e: AnswerEntry): string {
-  return e.figure === 'heute' ? 'Wie heute' : e.figure === 'akkord' ? 'Ein Akkord' : FIGURE_TEXT[e.figure].label;
+  if (e.few && e.figure === 'heute') return 'Kurz';
+  const name = e.figure === 'heute' ? 'Wie heute' : e.figure === 'akkord' ? 'Ein Akkord' : FIGURE_TEXT[e.figure].label;
+  return e.few ? `${name}, kurz` : name;
 }
 
 /** The pill under the instrument: what Musie sounds now, from the repertoire. */
@@ -263,6 +265,10 @@ export function Panel() {
             <p className="duett-readout">Gerade: {run.round}. Antwort</p>
           </Toggle>
           <Toggle id="noTiny" label="Keine Mini-Antworten" hint="Auf längeres Spiel nie nur 2–3 Töne. Heute ist das jede dritte Antwort." />
+          <Toggle id="fewer" label="Manchmal nur wenig" hint="Ab und zu bewusst eine kurze Antwort, auch wenn Musie länger dürfte. Geht für diese Antwort vor „Keine Mini-Antworten“.">
+            <Slider id="fewChance" label="Wie oft" format={(v) => `${Math.round(v * 100)} % der Antworten`} />
+            <Slider id="fewNotes" label="Dann" format={(v) => (v === 1 ? '1 Ton' : v === 2 ? '2 Töne' : `2–${v} Töne`)} />
+          </Toggle>
           <Toggle id="wider" label="Größerer Tonraum" hint="Darf weiter aus deiner Lage heraus. Heute höchstens eine Stufe.">
             <Slider id="widerBy" label="Bis zu" format={(v) => `${v} ${v === 1 ? 'Stufe' : 'Stufen'}`} />
           </Toggle>

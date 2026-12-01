@@ -77,6 +77,8 @@ export const GRACE = { beforeMs: 70, roomMs: 180, velocity: 0.55 } as const;
 export const CHORD_VELOCITY = 0.75;
 /** `noTiny`: the shortest answer to a phrase that allows this many. */
 export const NO_TINY_MIN = 4;
+/** `fewer`: a short answer has at least this many notes — today's short is 2–3. */
+export const FEW_MIN = 2;
 /** GUESSED. Lauf: the run's notes are this far apart, ms. */
 export const RUN_GAP = [85, 120] as const;
 
@@ -115,6 +117,8 @@ export interface Composed {
   ornaments: FigureId[];
   /** One per chord in the answer, in order (chords.ts). */
   chords: ChordKind[];
+  /** `fewer`: this answer was drawn to be a short one. */
+  few: boolean;
   /** `erinnerung`: the round the motif came from. */
   fromRound?: number;
 }
@@ -219,6 +223,8 @@ interface Work {
   reach: number;
   /** Note cap. */
   cap: number;
+  /** `fewer`: this answer is a short one — `cap` is already cut to it, and `noTiny` gives way. */
+  few: boolean;
   /** Their playing time × the length factor, or Infinity when it does not bind. */
   timeCap: number;
   gapLimits: { minMs: number; maxMs: number; baseMinMs: number; baseMaxMs: number };
@@ -288,6 +294,7 @@ function work(phrase: readonly Stroke[], config: AnswerConfig, degrees: number, 
     homes,
     reach: s.wider ? s.widerBy : 1,
     cap,
+    few: false,
     timeCap,
     gapLimits,
     base,
@@ -323,9 +330,12 @@ function base(w: Work): AnswerNote[] {
   const { config, random, rnd, pick, degs, fold, steps, pool, lo, hi, centre, span, homes, s } = w;
   const maxLen = w.cap;
   const L = config.length;
-  const kinds = s.noTiny ? (['medium', 'long'] as const) : LENGTH_KINDS;
+  const noTiny = s.noTiny && !w.few;
+  const kinds = noTiny ? (['medium', 'long'] as const) : LENGTH_KINDS;
   const lengthFor = () => {
-    if (maxLen <= L.shortUpTo) return s.noTiny ? maxLen : 1 + Math.floor(random() * maxLen); // played briefly: a brief answer
+    /* `fewer`: today's short answer, 2–3 notes — 2 up to the cut cap. */
+    if (w.few) return maxLen <= FEW_MIN ? maxLen : FEW_MIN + Math.floor(random() * (maxLen - FEW_MIN + 1));
+    if (maxLen <= L.shortUpTo) return noTiny ? maxLen : 1 + Math.floor(random() * maxLen); // played briefly: a brief answer
     const kind = pick(kinds);
     if (kind === 'short') return Math.min(maxLen, L.short[0] + Math.floor(random() * (L.short[1] - L.short[0] + 1)));
     if (kind === 'medium') return clamp(Math.round(maxLen * rnd(L.medium[0], L.medium[1])), MIN_PHRASE_ANSWER, maxLen);
@@ -334,7 +344,7 @@ function base(w: Work): AnswerNote[] {
   let len = lengthFor();
   for (let k = 0; k < L.avoidRepeatTries && len === w.ctx.previousLength && maxLen > 1; k += 1) len = lengthFor();
   /* `noTiny`: a medium answer to four or five notes would still be two or three. */
-  if (s.noTiny) len = Math.max(len, Math.min(NO_TINY_MIN, maxLen));
+  if (noTiny) len = Math.max(len, Math.min(NO_TINY_MIN, maxLen));
 
   const isCopy = (a: number[]) => {
     const iv = a.slice(1).map((d, k) => d - a[k]);
@@ -711,7 +721,7 @@ export function compose2(
   s: Settings,
   ctx: ComposeContext,
 ): Composed {
-  if (phrase.length === 0) return { notes: [], length: 0, cap: 0, figure: 'heute', ornaments: [], chords: [] };
+  if (phrase.length === 0) return { notes: [], length: 0, cap: 0, figure: 'heute', ornaments: [], chords: [], few: false };
   const w = work(phrase, config, degrees, random, s, ctx);
 
   let figure: Composed['figure'] = 'heute';
@@ -729,6 +739,13 @@ export function compose2(
     notes = [{ degree, t: 0, velocity: velocities(w)(0, 1), roll: w.endsInRoll }];
     figure = 'akkord';
     always.push(0);
+  }
+  /* „Manchmal nur wenig“: now and then a short answer, whatever the length
+     switches allow. Drawn only when it is on, so with it off nothing moves. A
+     figure still answers if one fits so few notes; most need four. */
+  if (notes === null && s.fewer && random() < s.fewChance) {
+    w.few = true;
+    w.cap = Math.min(w.cap, s.fewNotes);
   }
   const checked = SHAPES.filter((id) => s.figures[id]);
   if (notes === null && checked.length && random() < s.figureShare) {
@@ -774,5 +791,5 @@ export function compose2(
   let all = [...melody, ...extra, ...harm.tones];
   if (all.length > melody.length) all = all.sort((a, b) => a.t - b.t);
 
-  return { notes: all, length, cap: w.cap, figure, ornaments, chords: harm.kinds, fromRound };
+  return { notes: all, length, cap: w.cap, figure, ornaments, chords: harm.kinds, few: w.few, fromRound };
 }

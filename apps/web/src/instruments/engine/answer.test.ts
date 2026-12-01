@@ -1,5 +1,8 @@
 /**
- * The answer: the marimba's algorithm, for all three instruments.
+ * The answer the app gave until 2026-12-01 — the marimba's algorithm, for all
+ * three instruments — and the conversation, which since then answers with
+ * duet.ts (duet.test.ts proves that one against experiment „Duett 01“).
+ * `compose` stays: the experiment measures every switch against it.
  *
  * The first block is the proof of the port — the marimba's and the harp's own
  * `compose`, cut out of the experiments' HTML and run with the same seeded
@@ -188,7 +191,7 @@ describe('the conversation', () => {
   it('answers after a pause that fits the tempo — with Musie', () => {
     const c = conversationWith('harp');
     c.play([1, 3, 2, 4]);
-    c.time.advance(1799);
+    c.time.advance(999); // 2.5 × 0.7 × the 300 ms median is 525 ms, floored at 1 s
     expect(c.onAnswered).not.toHaveBeenCalled();
     c.time.advance(1);
     expect(c.onAnswered).toHaveBeenCalledTimes(1);
@@ -212,7 +215,9 @@ describe('the conversation', () => {
 
   it('does not answer while the person keeps playing', () => {
     const c = conversationWith('marimba');
-    c.play([1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 3, 4, 5], 1500);
+    /* A note a second. (A first note alone is answered after 1.05 s — the
+       fallback median 600 × 2.5 × 0.7 — so a slower first step gets one.) */
+    c.play([1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 3, 4, 5], 1000);
     expect(c.onAnswered).not.toHaveBeenCalled();
     expect(c.conversation.phraseLength()).toBe(c.config.phraseMemory);
   });
@@ -221,7 +226,7 @@ describe('the conversation', () => {
     let holding = true;
     const c = conversationWith('harp', { isHolding: () => holding });
     c.play([1, 3, 2]);
-    c.time.advance(1800 + 400 * 3);
+    c.time.advance(1000 + 400 * 3);
     expect(c.onAnswered).not.toHaveBeenCalled();
     holding = false;
     c.time.advance(400);
@@ -231,7 +236,7 @@ describe('the conversation', () => {
   it('a touch interrupts the answer: pending notes are dropped, sounding ones fade', () => {
     const c = conversationWith('kalimba');
     c.play([0, 2, 4, 6, 8, 7, 5, 3], 400);
-    c.time.advance(1799); // 2.5 × the 400 ms median is 1000, floored at 1800
+    c.time.advance(999); // 2.5 × 0.7 × the 400 ms median is 700, floored at 1 s
     expect(c.conversation.answering()).toBe(false);
     c.time.advance(1); // the answer starts, and its first note sounds at once
     expect(c.conversation.answering()).toBe(true);
@@ -240,7 +245,7 @@ describe('the conversation', () => {
     c.conversation.heard({ degree: 1, velocity: 0.5, at: c.time.now() });
     expect(c.conversation.answering()).toBe(false);
     for (const v of c.voices) expect(v.fade).toHaveBeenCalledWith(c.config.interruptFadeTau);
-    c.time.advance(1700); // less than the next pause: nothing more of the old answer
+    c.time.advance(1000); // less than the next pause (1.05 s after one note): nothing more of the old answer
     expect(c.played).toHaveLength(soundedSoFar);
   });
 
@@ -250,7 +255,7 @@ describe('the conversation', () => {
     c.time.advance(100);
     c.play([5, 5, 5, 5], 100, { roll: true }); // the first stroke of a roll on a new bar is a note…
     expect(c.conversation.phraseLength()).toBe(4); // …the rest of the roll is that note held
-    c.time.advance(1800 + 400 - 1);
+    c.time.advance(1000 + 400 - 1);
     expect(c.onAnswered).not.toHaveBeenCalled();
     c.time.advance(1);
     expect(c.onAnswered).toHaveBeenCalledTimes(1);
@@ -261,10 +266,9 @@ describe('the conversation', () => {
     expect(rolled).toHaveLength(roll.strokes);
     rolled.forEach((s, k) => expect(s.velocity).toBeCloseTo(roll.velocity - (k + 1) * roll.step));
     expect(new Set(rolled.map((s) => s.degree)).size).toBe(1);
-    // The ending's first note is a plain stroke; only the seven after it roll, 115 ms apart.
-    const first = c.played[c.played.length - roll.strokes - 1];
-    expect(first.roll).toBe(false);
-    expect(first.degree).toBe(rolled[0].degree);
+    // The ending's first note is a plain stroke — its chord, when it has one, sounds with it; only the seven after it roll, 115 ms apart.
+    const first = c.played.find((s) => !s.roll && s.degree === rolled[0].degree && s.at === rolled[0].at - roll.everyMs);
+    if (first === undefined) throw new Error('the rolled note sounds plain first');
     expect(c.played.slice(-roll.strokes)).toEqual(rolled);
     rolled.forEach((s, k) => expect(s.at - first.at).toBe((k + 1) * roll.everyMs));
     expect(c.conversation.answering()).toBe(false);
@@ -274,7 +278,7 @@ describe('the conversation', () => {
     const c = conversationWith('kalimba');
     c.play([5, 5, 5, 5], 100, { roll: true });
     expect(c.conversation.phraseLength()).toBe(4);
-    c.time.advance(1800);
+    c.time.advance(1000);
     expect(c.onAnswered).toHaveBeenCalledTimes(1);
     c.time.advance(10_000);
     expect(c.played.some((s) => s.roll === true)).toBe(false);

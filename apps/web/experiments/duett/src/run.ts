@@ -34,6 +34,8 @@ export interface AnswerEntry {
   notes: number;
   /** What the length switches allowed. */
   cap: number;
+  /** „Manchmal nur wenig“ made this a short one. */
+  few: boolean;
   /** The silence before the answer, as it happened (a resting finger adds). */
   waitMs: number;
   ending: Ending;
