@@ -13833,3 +13833,13 @@ Lucia's marimba v6, for all three — and now answers with
   its shim: harp, kalimba and marimba each answer 1.0 s after the last note
   (was 1.8 s), four rounds each, no console error. Not walked through the
   signed-in app.
+
+### Follow-up, 2026-12-01 — main went red on the merge of #112
+
+`host.test.ts` › „pause stops an answer that is sounding, and the phrase it
+was waiting on“ arrived from #110 (the focus sheet) while #112 was open. It
+waited 1.8 s — the old wait — and expected one note of the answer to have
+sounded; with the answer starting at 1 s, two had. Both PRs were green alone;
+only their merge was red (rule 9: merges do not order). The test now waits
+the 1 s and asserts that pausing stops whatever had sounded by then, the way
+#112 had already rewritten its neighbour. No behaviour changed.

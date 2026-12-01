@@ -206,7 +206,7 @@ describe('played()', () => {
   it('with Musie, a pause brings an answer through playAnswer — never through played', () => {
     const s = setup();
     s.play([1, 3, 2, 4]);
-    s.time.advance(1800);
+    s.time.advance(1000); // the 1 s pause
     expect(s.onAnswered).toHaveBeenCalledTimes(1);
     s.time.advance(10_000);
     expect(s.answered.length).toBeGreaterThanOrEqual(1);
@@ -301,11 +301,12 @@ describe('the clock in the session', () => {
   it('pause stops an answer that is sounding, and the phrase it was waiting on', () => {
     const s = setup();
     s.play([1, 3, 2, 4, 6, 5, 4, 3], 400);
-    s.time.advance(1800);
-    expect(s.answered.length).toBe(1);
+    s.time.advance(1000); // the answer begins: its first note, and a chord with it if it has one
+    const sounded = s.answered.length;
+    expect(sounded).toBeGreaterThanOrEqual(1);
     s.session.clock.dispatch({ type: 'TOGGLE', at: s.time.now() });
     s.time.advance(10_000);
-    expect(s.answered.length).toBe(1);
+    expect(s.answered.length).toBe(sounded);
   });
 
   it('Weiter stops the conversation and freezes the play time', () => {
