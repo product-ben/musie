@@ -1,6 +1,13 @@
 /**
  * The conversation: the instrument listens until you pause, then answers.
  *
+ * Since 2026-12-01 it answers with duet.ts — the duet Ben tuned in experiment
+ * „Duett 01“: sooner, longer, in their tempo, with two figures and now and
+ * then a chord. `compose` and `pauseMs` below are the answer the app gave
+ * until then, and stay: the experiment measures every switch against them
+ * („Alles aus = wie bisher“), and duet.ts's plain answer is `compose` with
+ * hooks. What follows describes them.
+ *
  * Ported from Lucia's marimba v6 (`public/experiments/marimba/261108-1740`,
  * functions `listen`, `pauseMs`, `maybeAnswer`, `compose`, `playAnswer`,
  * `stopAnswer`), which the harp already carried over verbatim (harp/261109-0920,
@@ -36,6 +43,7 @@
  * finger is still down it waits again.
  */
 import type { AnswerConfig, Stroke, Voice } from '../types';
+import { composeAnswer, pauseFor } from './duet';
 import type { Timers } from './time';
 
 /** One note of a composed answer. */
@@ -251,7 +259,7 @@ export function openingPhrase(home: readonly number[], degrees: number): AnswerN
 export interface AnsweredMeta {
   /** Strokes in the phrase that was answered. */
   heard: number;
-  /** Notes in the answer. */
+  /** Notes in the answer, a chord's included. */
   notes: number;
 }
 
@@ -299,6 +307,8 @@ export function createConversation(deps: ConversationDeps): Conversation {
   let answerTimers: number[] = [];
   let voices: Voice[] = [];
   let lastLength = 0;
+  /** Answers given so far: the answer grows with them (duet.ts). */
+  let round = 0;
 
   const clearPause = () => {
     if (pauseTimer !== null) timers.clearTimeout(pauseTimer);
@@ -332,14 +342,14 @@ export function createConversation(deps: ConversationDeps): Conversation {
         }
       }
     }
-    const last = notes[notes.length - 1];
-    const tail = last.roll && R !== null ? R.tailMs : config.endMs;
+    /* The latest end of any note: a chord's tone can be last in the list while the rolled note is its twin. */
+    const end = Math.max(...notes.map((nt) => nt.t + (nt.roll && R !== null ? R.tailMs : config.endMs)));
     answerTimers.push(
       timers.setTimeout(() => {
         answering = false;
         answerTimers = [];
         voices = [];
-      }, last.t + tail),
+      }, end),
     );
   }
 
@@ -352,11 +362,12 @@ export function createConversation(deps: ConversationDeps): Conversation {
     }
     const heard = phrase;
     phrase = [];
-    const notes = compose(heard, config, deps.degrees(), deps.random, lastLength);
-    if (!notes.length) return;
-    lastLength = notes.length;
-    deps.onAnswered?.({ heard: heard.length, notes: notes.length });
-    playAnswer(notes);
+    const answer = composeAnswer(heard, config, deps.degrees(), deps.random, { previousLength: lastLength, round });
+    if (!answer.notes.length) return;
+    lastLength = answer.length;
+    round += 1;
+    deps.onAnswered?.({ heard: heard.length, notes: answer.notes.length });
+    playAnswer(answer.notes);
   }
 
   return {
@@ -376,7 +387,7 @@ export function createConversation(deps: ConversationDeps): Conversation {
       }
       if (phrase.length > config.phraseMemory) phrase.shift();
       clearPause();
-      pauseTimer = timers.setTimeout(maybeAnswer, pauseMs(phrase, config));
+      pauseTimer = timers.setTimeout(maybeAnswer, pauseFor(phrase, config));
     },
     interrupt,
     stop() {

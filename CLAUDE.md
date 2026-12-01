@@ -366,6 +366,11 @@ raw scale tokens), not 6 and 7 (catalogue strings), not L14, not LEGAL-PAGES
   (`docs/plans/instruments-exercises.md`) — their sound is locked to the
   experiments by `apps/web/src/instruments/sources.test.ts`, so those
   experiment files are load-bearing now and are not deleted with the rest.
+  The second: „Duett 01“'s answer, 2026-12-01 — rebuilt as
+  `apps/web/src/instruments/engine/duet.ts` and held to
+  `apps/web/experiments/duett` note for note by `duet.test.ts`, so that
+  experiment is load-bearing too. Changing its start changes nothing in the
+  app; the test names the combination the app plays.
 - **What still holds, because Ben asked for it:** nothing reaches PostHog before
   the visitor agrees (the harp makes agreeing the condition of taking part); no
   secret in the file (the PostHog project key is public by design); nothing is
