@@ -257,6 +257,33 @@
      The ring is --elevation-ring, as for --elevation-1..3, so it steps up
      under prefers-contrast: more with theirs. Forced colours drop it below,
      with theirs. */
+  /* ── G9 · the focus sheet: a picture's corners, and a progress bar ──────
+     Ben, 2026-11-30, from the experiment /experiments/focus-sheet/ (Figma
+     Layer 1 file, page 30) and the plan „Fokus-Sheet: Plan für die Umsetzung
+     in der App“.
+
+     --radius-media: the card in a Sheet, cropped to the window's shape, has
+     32 px corners as drawn. No step holds 32 (xl 24, 2xl 40). Ben: „Neuer
+     Token. Das Radius-Thema müssen wir in einer eigenen Runde angehen“ — so
+     this is a value, not yet a place on the scale.
+
+     --progress-*: ProgressBar's two pairs. Off a picture, the subtlest pair
+     that still meets WCAG 1.4.11 (3:1 for a graphic needed to understand
+     it): --green-8 on --surface-sunken is 3.10:1 against its track and
+     3.45:1 against the page — every lighter step of the scales falls below
+     3:1 (measured in the experiment). On a picture, Figma's own pair: the
+     track --green-5's LIGHT value at 70 % (written out, because a picture
+     does not change with the theme) and an ink that is light in both
+     themes, which --on-scrim already is.
+
+     Absorbing it: --radius-media joins §Radius once the radius round has
+     decided where 32 sits; the progress four join §Semantic colour. */
+  --radius-media: 32px;
+  --progress-track: var(--surface-sunken);
+  --progress-fill: var(--green-8);
+  --progress-track-on-media: rgb(199 204 192 / 0.7);
+  --progress-fill-on-media: var(--on-scrim);
+
   --elevation-panel-ink: light-dark(rgb(167 168 155 / 0.057), rgb(0 0 0 / 0.205));
   --elevation-panel:
     0.5px 0.7px 2.5px -0.2px var(--elevation-panel-ink),

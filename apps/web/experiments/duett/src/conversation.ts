@@ -217,6 +217,14 @@ export function createConversation(deps: ConversationDeps): Conversation {
       phrase = [];
       answerStartedAt = null;
     },
+    /* The engine's opening (answer.ts `openingPhrase`, 2026-11-30): played
+       like an answer, so the experiment's own hooks see it as one. */
+    perform(notes) {
+      interrupt();
+      clearPause();
+      phrase = [];
+      if (notes.length > 0) playAnswer(notes);
+    },
     answering: () => answering,
     phraseLength: () => phrase.length,
   };

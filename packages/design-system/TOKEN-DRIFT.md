@@ -215,6 +215,11 @@ same for anyone reading the JSON: the tokens are invisible.
 | `--instrument-tap-start` | `0.8` | G5 |
 | `--measure-figure` | `416px` | G4 |
 | `--on-scrim` | `light-dark(var(--sand-1), var(--sand-12))` | G3 |
+| `--progress-fill` | `var(--green-8)` | G9 |
+| `--progress-fill-on-media` | `var(--on-scrim)` | G9 |
+| `--progress-track` | `var(--surface-sunken)` | G9 |
+| `--progress-track-on-media` | `rgb(199 204 192 / 0.7)` | G9 |
+| `--radius-media` | `32px` | G9 |
 | `--sticky-block` | `calc(var(--sp-4) + var(--target-sm) + (var(--sp-2) * 2) + var(--sp-4))`; from 768px `calc(var(--sp-5) + var(--target-primary) + (var(--sp-3) * 2) + var(--sp-4))` | G7 |
 | `--target-sm` | `40px` | G6 |
 

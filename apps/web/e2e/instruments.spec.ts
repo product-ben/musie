@@ -107,9 +107,10 @@ test.describe('the instruments', () => {
       /* ── the sheet: one demo note, and it does not start the timer ─── */
       await expect(page).toHaveURL(/focus/);
       await expect(page.getByText(label(locale, 'session.play.demo'))).toBeVisible({ timeout: 10_000 });
-      const timer = page.getByRole('timer');
+      /* The timer is the bar over the top edge since 2026-11-30. */
+      const timer = page.getByRole('progressbar', { name: label(locale, 'session.focus.progress') });
       await page.waitForTimeout(1500);
-      await expect(timer).toHaveText('01:30');
+      await expect(timer).toHaveAttribute('aria-valuenow', '0');
 
       /* ── the person's own note starts it ────────────────────────────── */
       const canvas = page.locator('canvas.musie-instrument__canvas');
@@ -124,13 +125,15 @@ test.describe('the instruments', () => {
         await page.mouse.up();
         await page.waitForTimeout(300);
       }
-      await expect(timer).not.toHaveText('01:30', { timeout: 3_000 });
+      await expect(timer).not.toHaveAttribute('aria-valuenow', '0', { timeout: 3_000 });
       await expect(page.getByText(label(locale, 'session.play.demo'))).toHaveCount(0);
 
-      /* ── Pause shows the way on ─────────────────────────────────────── */
-      await expect(page.getByRole('button', { name: label(locale, 'session.play.continue') })).toHaveCount(0);
-      await page.getByRole('button', { name: new RegExp(`^${label(locale, 'session.play.timer.pause')}`) }).click();
-      await expect(page.getByRole('button', { name: label(locale, 'session.play.continue') }).first()).toBeVisible();
+      /* ── the way on waits in the instruction while the timer runs ──── */
+      const reflect = page.getByRole('button', { name: label(locale, 'session.focus.reflect'), exact: true });
+      await expect(reflect).toHaveCount(0);
+      await page.getByRole('button', { name: label(locale, 'session.play.timer.pause'), exact: true }).click();
+      await page.getByRole('button', { name: label(locale, 'session.focus.instructionShow'), exact: true }).click();
+      await expect(reflect.first()).toBeVisible();
 
       /* ── the sheet has no settings; the step's choice survives it ────── */
       const sheet = page.locator('.musy-sheet');
@@ -138,15 +141,15 @@ test.describe('the instruments', () => {
       await expect(sheet.getByRole('switch')).toHaveCount(0);
       await page.getByRole('button', { name: label(locale, 'session.play.close') }).click();
       await expect(page).not.toHaveURL(/focus/);
-      /* Gone, not only closing: during its exit the sheet's own Weiter is
+      /* Gone, not only closing: during its exit the sheet's own way on is
          still there beside the row's. */
       await expect(sheet).toHaveCount(0);
       /* Started: the instrument's button says „Weiterspielen“ (Ben). */
       await expect(page.getByRole('button', { name: label(locale, 'session.play.keepPlaying'), exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: instrument.cta, exact: true })).toHaveCount(0);
 
-      /* ── Weiter: mode and seconds on the row ────────────────────────── */
-      await page.getByRole('button', { name: label(locale, 'session.play.continue'), exact: true }).click();
+      /* ── Bereit zum Reflektieren: mode and seconds on the row ────────── */
+      await reflect.click();
       await expect(page).toHaveURL(/\/reflect$/);
       await expect.poll(async () => {
         const { data } = await service().from('sessions')

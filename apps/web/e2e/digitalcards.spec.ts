@@ -132,32 +132,28 @@ test('a digital session deals, chooses, and writes the same two columns', async 
   await page.getByRole('button', { name: label(locale, 'session.select.lookAgain'), exact: true }).click();
   await expect(sheet).toBeVisible({ timeout: 15_000 });
 
-  /* SIX PAGES: the instruction, then five cards. The dots say how many, which
-     is also the one place a miscounted hand would show up on screen. */
+  /* FIVE PAGES, ONE PER CARD (2026-11-30, second round): the walk opens on
+     the first card with its words already slid up. The dots say how many,
+     which is also the one place a miscounted hand would show up on screen. */
   await expect(sheet.getByRole('button', {
-    name: label(locale, 'session.cards.dot', { position: '1', total: String(DEALT + 1) }),
+    name: label(locale, 'session.cards.dot', { position: '1', total: String(DEALT) }),
   })).toBeVisible();
-
-  /* The first page offers exactly one thing, and it is not a chevron. */
-  await expect(sheet.getByRole('button', {
-    name: label(locale, 'session.cards.previous'), exact: true,
-  })).toHaveCount(0);
-
-  await sheet.getByRole('button', { name: label(locale, 'session.cards.first'), exact: true }).click();
+  await expect(sheet.getByText(label(locale, 'session.cards.lead'))).toBeVisible();
 
   /* ── THE WALK THROUGH THE HAND ──────────────────────────────────────────
-     Once the first page is behind you the chevrons appear — and *previous* is
-     ENABLED on the second page, which is the one place the brief was read
-     against and was asked about first (section 5.5). */
+     The chevrons are there from the first card; *previous* is disabled on it
+     and ENABLED from the second (section 5.5). */
   const previous = sheet.getByRole('button', { name: label(locale, 'session.cards.previous'), exact: true });
   const next = sheet.getByRole('button', { name: label(locale, 'session.cards.next'), exact: true });
+  await expect(previous).toBeDisabled({ timeout: 15_000 });
+  await next.click();
   await expect(previous).toBeEnabled({ timeout: 15_000 });
 
   /* Nothing to go on with until the hand has been seen. */
   const onwards = sheet.getByRole('button', { name: label(locale, 'common.continue'), exact: true });
   await expect(onwards).toHaveCount(0);
 
-  for (let i = 1; i < DEALT; i += 1) {
+  for (let i = 2; i < DEALT; i += 1) {
     await next.click();
   }
 
@@ -217,11 +213,11 @@ test('a digital session deals, chooses, and writes the same two columns', async 
   ).toHaveCount(0);
 
   /* ── AND THE FOCUS SHEET'S CONTROLS ARE REACHABLE ───────────────────────
-     A regression guard, from a real one: the sheet paints a field across
-     itself for the pages that are pictures, and for a day that field covered
-     two controls on the listen sheet — `Hilf mir bitte` and the transport —
-     because their slots were not lifted above it. They rendered perfectly and
-     did nothing.
+     A regression guard, from a real one: for a day an invisible layer covered
+     two controls on the listen sheet because their slots were not lifted above
+     it. They rendered perfectly and did nothing. Since 2026-11-30 the picture
+     lies under the row and an effect's canvas over the picture, so the row's
+     controls are the ones to hit-test.
 
      `trial: true` is the whole point of this block. It runs Playwright's
      actionability checks — visible, stable, ENABLED, and HIT-TESTABLE at the
@@ -235,14 +231,14 @@ test('a digital session deals, chooses, and writes the same two columns', async 
 
   const sheetNow = page.getByRole('dialog', { name: label(locale, 'session.listen.immersiveTitle') });
   await expect(sheetNow).toBeVisible({ timeout: 15_000 });
-  await sheetNow.getByRole('button', { name: label(locale, 'session.listen.questionHelp'), exact: true })
+  await sheetNow.getByRole('button', { name: label(locale, 'session.focus.instructionShow'), exact: true })
     .click({ trial: true });
-  /* THE TRANSPORT, BY THE PART OF ITS NAME THAT DOES NOT MOVE. It announces
-     "Play , Your music" or "Pause , Your music" depending on whether anything
-     is playing — and whether anything is playing is not what this block is
-     about. Matching on `Pause` passed in German and timed out in English for
-     that reason alone, which is the two-locale run earning its keep. */
-  await sheetNow.getByRole('button', { name: new RegExp(label(locale, 'session.listen.track')) })
+  /* THE TRANSPORT, BY EITHER OF ITS NAMES: it is Play or Pause depending on
+     whether anything is playing, and that is not what this block is about. */
+  await sheetNow.getByRole('button', {
+    name: new RegExp(`^(${label(locale, 'session.listen.play')}|${label(locale, 'session.listen.pause')})$`),
+  }).click({ trial: true });
+  await sheetNow.getByRole('button', { name: label(locale, 'session.listen.immersiveClose'), exact: true })
     .click({ trial: true });
 
   /* ── AND THE ROW ────────────────────────────────────────────────────────
@@ -323,23 +319,11 @@ test('a one-card digital session draws on arrival and looks before it listens', 
     page.getByRole('heading', { name: label(locale, 'session.view.headline') }),
   ).toBeVisible({ timeout: 15_000 });
 
-  /* ── THE WAY TO SEE IT PROPERLY IS ON THE PICTURE ───────────────────────
-     Not a third button in the action row. One page, so no dots and no
-     chevrons — which falls out of the card count rather than out of a prop. */
-  const expand = page.getByRole('button', { name: label(locale, 'session.view.expand'), exact: true });
-  await expect(expand).toBeVisible({ timeout: 15_000 });
-  await expand.click();
-
-  const sheet = page.getByRole('dialog', { name: label(locale, 'session.cards.title') });
-  await expect(sheet).toBeVisible({ timeout: 15_000 });
-  await expect(page).toHaveURL(/focus/);
-  await expect(
-    sheet.getByRole('button', { name: label(locale, 'session.cards.next'), exact: true }),
-  ).toHaveCount(0);
-
-  await sheet.getByRole('button', { name: label(locale, 'common.continue'), exact: true }).click();
-  await expect(sheet).toHaveCount(0);
-  await expect(page).toHaveURL(/\/view$/);
+  /* ── THE CARD IS ON THE STEP, IN THE SHAPE OF ITS ROOM ──────────────────
+     2026-11-30 (second round): no expand button and no sheet on this step any
+     more; the card is shown cropped to portrait or 16:9 where it stands. */
+  await expect(page.getByRole('button', { name: label(locale, 'session.view.expand'), exact: true })).toHaveCount(0);
+  await expect(page.locator('.musie-cardshow img')).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('button', { name: label(locale, 'common.continue'), exact: true }).click();
   await expect(page).toHaveURL(/\/listen/, { timeout: 20_000 });
@@ -411,9 +395,6 @@ test('the switch flipped back mid-run keeps the card and the rail', async ({ pag
 
   /* The sheet, to its end, and then a card — the shortest route to a session
      that has COMPLETED a step no paper run has. */
-  await page.getByRole('button', {
-    name: label(locale, 'session.cards.first'), exact: true,
-  }).click();
   for (let page_ = 0; page_ < DEALT - 1; page_ += 1) {
     await page.getByRole('button', {
       name: label(locale, 'session.cards.next'), exact: true,
