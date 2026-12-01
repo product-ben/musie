@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { compose, pauseMs } from '../../../src/instruments/engine/answer';
 import { fakeTime, seeded } from '../../../src/instruments/engine/testing';
 import type { AnswerConfig, Stroke, Voice } from '../../../src/instruments/types';
-import { ABSOLUTE_MIN_MS, compose2, endingOf, GRACE, motifOf, NO_TINY_MIN, OCTAVE, pause2, RUN_GAP } from './answer2';
+import { ABSOLUTE_MIN_MS, compose2, endingOf, FEW_MIN, GRACE, motifOf, NO_TINY_MIN, OCTAVE, pause2, RUN_GAP } from './answer2';
 import type { ComposeContext, Motif } from './answer2';
 import { COLLISION_MS, createConversation, LEARN, LIFT_RETRY_MS } from './conversation';
 import { DEFINITIONS } from './instruments';
@@ -330,6 +330,56 @@ describe('längere Antworten', () => {
 
 /* ── the wait ───────────────────────────────────────────────────────────── */
 
+describe('Manchmal nur wenig', () => {
+  it.each(INSTRUMENTS)('%s: when drawn, a short answer — 2 up to „Dann“, ending at home — whatever the length switches allow', (id) => {
+    const config = configOf(id);
+    const phrases = seeded(31);
+    const random = seeded(32);
+    for (const fewNotes of [1, 2, 3, 4]) {
+      /* Chords off, so the notes are the melody alone. */
+      const s = { ...START, fewChance: 1, fewNotes, chordWhen: { ...DEFAULTS.chordWhen } };
+      for (let k = 0; k < 100; k += 1) {
+        const phrase = phraseOf(phrases, DEGREES[id], config.roll !== null, 3);
+        const got = compose2(phrase, config, DEGREES[id], random, s, fresh(9));
+        expect(got.few).toBe(true);
+        expect(got.notes.length).toBe(got.length);
+        expect(got.length).toBeLessThanOrEqual(fewNotes);
+        expect(got.length).toBeGreaterThanOrEqual(Math.min(FEW_MIN, fewNotes));
+        expect(config.home).toContain(got.notes[got.notes.length - 1].degree);
+      }
+    }
+  });
+
+  it.each(INSTRUMENTS)('%s: in the start, about one answer in four is short, and the others stay long', (id) => {
+    const config = configOf(id);
+    const phrases = seeded(41);
+    const random = seeded(42);
+    let few = 0;
+    for (let k = 0; k < 400; k += 1) {
+      const phrase = phraseOf(phrases, DEGREES[id], config.roll !== null, 4);
+      const got = compose2(phrase, config, DEGREES[id], random, START, fresh(9));
+      if (got.few) {
+        few += 1;
+        expect(got.length).toBeLessThanOrEqual(START.fewNotes);
+      } else {
+        expect(got.length).toBeGreaterThanOrEqual(Math.min(NO_TINY_MIN, got.cap)); // „Keine Mini-Antworten“ still holds
+      }
+    }
+    expect(few).toBeGreaterThan(400 * 0.15);
+    expect(few).toBeLessThan(400 * 0.35);
+  });
+
+  it('off, nothing is drawn: the answer is the same as without the switch', () => {
+    const config = configOf('harp');
+    const phrase = at([1, 2, 3, 4, 3, 2], 350);
+    const off = { ...START, fewer: false };
+    const a = compose2(phrase, config, 7, seeded(7), off, fresh(9));
+    const b = compose2(phrase, config, 7, seeded(7), { ...off, fewChance: 0.6, fewNotes: 1 }, fresh(9));
+    expect(b).toEqual(a);
+    expect(a.few).toBe(false);
+  });
+});
+
 describe('einsteigen', () => {
   const config = configOf('kalimba');
 
@@ -451,9 +501,9 @@ describe('the address', () => {
     expect(decode('#minMs=99999&i=piano').minMs).toBe(1800);
   });
 
-  it('starts at the link Ben sent on 2026-11-26 (the third: Frage and Pendel only), and today keeps an address of its own', () => {
+  it('starts at the link Ben sent on 2026-11-26 (the third: Frage and Pendel only) plus „Manchmal nur wenig“ and at most one chord, in 40 % of answers, and today keeps an address of its own', () => {
     const link =
-      'on=faster,followTempo,longer,growing,noTiny,wider&timesYours=2.5&maxNotes=9&growRounds=4&fig=frage,pendel' +
+      'on=faster,followTempo,longer,growing,noTiny,fewer,wider,chordOne&timesYours=2.5&maxNotes=9&growRounds=4&chordChance=0.4&fig=frage,pendel' +
       '&wann=schluss,lang,allein&akk=quinte,dreiklang';
     expect(encode(START)).toBe(link);
     expect(decode(`#${link}`)).toEqual(START);

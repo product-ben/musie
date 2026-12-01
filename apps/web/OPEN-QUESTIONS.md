@@ -13514,3 +13514,50 @@ version, so it was measured rather than argued:
   the edge cheap — it closes the sheet, and Forward restores it.
 
 The entry above's "What I need from Ben" on D8 is answered by this.
+
+### Follow-up, 2026-12-01 — „Manchmal nur wenig“
+
+Feedback Ben passed on: it was nice, before, that Musie sometimes played very
+little. Measured over 1,200 random phrases (1–12 notes, three instruments):
+with every switch off, 60 % of answers have three notes or fewer; with `START`,
+20 % — and those are nearly all the one-note „Ein Akkord als Antwort“ to a
+phrase of one or two notes. „Darf länger spielen“, „Kommt in Fahrt“ and „Keine
+Mini-Antworten“ together had taken out every 2–3 note answer (1 %).
+
+- **A switch „Manchmal nur wenig“** (`fewer`) under „Länger und spannender“:
+  with „Wie oft“ (`fewChance`, 25 %) an answer is cut to „Dann“ (`fewNotes`,
+  2–3 notes — today's short answer), whatever the length switches allow, and
+  „Keine Mini-Antworten“ gives way for that answer. A figure still answers if
+  one fits so few notes; Frage and Pendel need four, so in `START` a short
+  answer is today's answer, and the pill and the log call it „Kurz“.
+- **With it at 25 %:** three notes or fewer in 42 % of answers, two or three in
+  22 %, the mean from 6.1 to 5.1 notes. At 40 %: 53 %.
+- **On in `START`** so the bare address tests it; `START` changing means a
+  browser's stored state gives way to it (#107). Local only on 2026-12-01 —
+  Ben tests it on localhost before anything is pushed.
+- Off, nothing is drawn, so every-switch-off is still the app note for note.
+
+### Follow-up, 2026-12-01 — the chord at the end only sometimes
+
+Ben, testing on localhost: „jetzt ist der Akkord immer am Ende, der soll nur
+manchmal da sein.“ „Wie oft, wo einer passt“ (`chordChance`) was 100 % in
+`START`, so „Am Schluss“ put a chord on every answer.
+
+- **`START` now has it at 40 %** — no new code. Measured over 1,200 phrases:
+  a chord on the last note in 40 % of answers (was 100 %), any chord in 58 %,
+  0.69 per answer (was 1.54).
+- **The same slider governs every moment**, so „Auf langen Tönen“ and „Ein
+  Akkord als Antwort“ come at 40 % too: a phrase of one or two notes gets the
+  one-note chord answer 41 % of the time instead of always. If the end alone
+  should be rarer, that is a chance per moment — not built.
+- With „Höchstens einer pro Antwort“ as well: any chord in 45 %, 0.45 per
+  answer.
+
+### Follow-up, 2026-12-01 — at most one chord per answer
+
+Ben, on localhost: „mit höchstens einer pro Antwort passt es gut.“ `START`
+turns on „Höchstens einer pro Antwort“ (`chordOne`) beside „Wie oft“ at 40 %,
+which then asks once per answer: a chord in 45 % of answers, 0.45 per answer,
+on the last note in 40 % — the end where it fits, else the longest note.
+`START` is now:
+`#on=faster,followTempo,longer,growing,noTiny,fewer,wider,chordOne&timesYours=2.5&maxNotes=9&growRounds=4&chordChance=0.4&fig=frage,pendel&wann=schluss,lang,allein&akk=quinte,dreiklang`.
