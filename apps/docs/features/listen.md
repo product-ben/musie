@@ -31,7 +31,7 @@ which is not a title standing in for one, it is what the control **is**.
 
 Pressing play opens the step's full-screen sheet, and the piece plays in there.
 Since 30 November it is the layout Ben tried in the experiment
-`/experiments/focus-sheet/`:
+`/experiments/focus-sheet/261130-1149/`:
 
 - **With a card** (digital, or the one in your hand) the card fills the sheet, cropped to
   the window's shape: taller than wide, the whole height (at most 9:16); wider
