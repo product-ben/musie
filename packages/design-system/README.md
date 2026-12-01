@@ -455,8 +455,8 @@ for every consumer at once (Ben: „alle die neue Variante“).
 
 ### The card is masked, never resized
 
-A picture in a card sheet can be **played with** (the app's `picturePlay/`
-effects run on a canvas over it). A canvas that changes size starts its effect
+A picture in a card sheet can be **played with** (`PicturePlay`'s effects
+run on a canvas over it). A canvas that changes size starts its effect
 over, so the card's size is measured from the sheet **less the foot's row**,
 not less the instruction. Opening the instruction shrinks the frame; the layer
 inside keeps the card's full height and is cut off from below. `media.layer`
@@ -482,3 +482,29 @@ when the instruction opens, masked like a `media` layer.
 
 The focus-sheet layout puts the head and the foot as close to the edges as
 `compact` did, so the marimba no longer needs a variant of its own.
+
+
+## What arrived on 2026-12-01: the focus sheet's last two pieces, from the app
+
+Ben, after testing the second round: „apply all the changes we made here on
+storybook level“. Two things the focus sheet showed lived only in the app, so
+Storybook could not show them. They are the system's now, and the app imports
+them; nothing a person sees changed.
+
+| | |
+|---|---|
+| **`PicturePlay`** | new. The canvas running one of four WebGL effects (Wasser, Morphen, Verrühren, Marmorieren) over a card's picture, for `SheetMedia.layer`. `onSettle` says when an effect has healed by itself (`PICTURE_EFFECT_SETTLE_MS`) |
+| **`PicturePlayMenu`** | new. The pen in the card's bottom corner, the reset above it, and the menu that covers the picture, for `SheetMedia.overlay`. It sits at the Sheet's own `--musy-sheet-head-inset`, mirroring the X |
+| **`PictureCard`** | new. A picture as a card in the shape of the ROOM it is given: taller than wide, the whole height at most 9:16; wider, 16:9. A size container, so it asks its room, not the window |
+
+**What stayed in the app is what the product decides:** which effect a person
+gets (one drawn per browser tab, a choice kept for the rest of it), and the
+words. The engine under `src/picturePlay/` is not exported; `PicturePlay` is
+its only door.
+
+**The stories mirror the screens.** Sheet's focus stories are composed the
+way `CardSheet`, `SessionListen` and `SessionPlay` compose the Sheet, with the
+app's English copy: the card walk opening on its first card with the words up,
+the picture with live effects and the pen, the question as the instruction,
+the Bodyscan's words with skip and mute, and an instrument behind everything.
+`WithStage` went — `FocusStage` is the instruments' sheet as it is.

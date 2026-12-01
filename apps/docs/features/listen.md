@@ -114,7 +114,8 @@ the answer away through the back door.
 | | |
 |---|---|
 | `components/SessionListen.tsx` | the step |
-| `picturePlay/` | the four picture effects (WebGL 2) and the per-tab draw |
+| `picturePlay/effects.ts` | the per-tab draw of an effect, and the menu's words |
+| `PicturePlay` (design system) | the four picture effects (WebGL 2), the pen and its menu |
 | `lib/audio.ts` | the signed URL, and `useMix` |
 | `lib/reveal.ts` | the client half of the reveal |
 | `lib/mixer.ts` | the two-stream mix (listening exercises) |

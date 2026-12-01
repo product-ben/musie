@@ -1,9 +1,13 @@
 /**
  * WebGL 2 helpers for the picture effects — a typed port of the experiment
- * „Mit dem Bild spielen“ (`public/experiments/digital-image-entertainment/
- * 261126-1028/gl.js`), which Ben chose effects from on 2026-11-27. The
- * shaders and the numbers are the experiment's, unchanged; only the shape is
- * TypeScript.
+ * „Mit dem Bild spielen“ (`apps/web/public/experiments/
+ * digital-image-entertainment/261126-1028/gl.js`), which Ben chose effects
+ * from on 2026-11-27. The shaders and the numbers are the experiment's,
+ * unchanged; only the shape is TypeScript.
+ *
+ * In the design system since 2026-12-01 (moved from `apps/web/src/
+ * picturePlay/`), so Storybook can play them: `PicturePlay.tsx` is the
+ * component; these files are its engine and are not exported.
  */
 
 /** A rectangle over the whole canvas. vUv: (0, 0) top left, (1, 1) bottom right. */

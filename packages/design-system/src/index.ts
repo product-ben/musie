@@ -154,6 +154,20 @@ export { Sheet, SheetPicture } from './Sheet';
 export type { SheetProps, SheetPage, SheetContentAlign, SheetMedia, SheetProgress, SheetInstruction } from './Sheet';
 export { ProgressBar } from './ProgressBar';
 export type { ProgressBarProps, ProgressBarReading, ProgressBarTone } from './ProgressBar';
+/* The picture, played with (2026-12-01, from the app): four WebGL effects
+   for a card sheet's layer, and the pen and menu for its overlay. The
+   effects' engine under ./picturePlay/ is not exported. */
+export {
+  PicturePlay, PicturePlayMenu, PICTURE_EFFECTS, PICTURE_EFFECT_SETTLE_MS,
+  isPictureEffect, isPictureEffectChoice,
+} from './PicturePlay';
+export type {
+  PicturePlayProps, PicturePlayMenuProps, PictureEffect, PictureEffectChoice,
+} from './PicturePlay';
+/* A picture as a card in the shape of the room it is given (2026-12-01, from
+   the app's `.musie-cardshow`). */
+export { PictureCard } from './PictureCard';
+export type { PictureCardProps } from './PictureCard';
 
 export { Logo } from './Logo';
 export type { LogoProps, LogoSize, LogoVariant } from './Logo';

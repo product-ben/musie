@@ -8680,6 +8680,99 @@ html[data-musy-scroll-snap='y'] {
   .musy-progress__fill { background-color: Highlight; }
 }
 
+/* ═══ 25c · PICTURE PLAY ═══════════════════════════════════════════════════
+   `PicturePlay.tsx`, from the app since 2026-12-01. Made for a card sheet:
+   the canvas in `SheetMedia.layer`, the menu and its pen in
+   `SheetMedia.overlay` (dark palette). Positions are the Sheet's own custom
+   properties, so the pen in the bottom corner mirrors the X in the top one
+   and the menu clears both; outside a sheet they fall back to --sp-4. */
+
+/* The canvas's box over the picture, and the canvas it makes in it: as large
+   as the card, and the page does not scroll or zoom under a finger on it. */
+.musy-picture-play {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.musy-picture-play__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: none;
+}
+
+/* „The context (label & radio group) menu replaces the image“ — over the
+   whole card; the effect keeps running under it. Anchored at the bottom
+   beside the pen that opened it, clear of the head above and the pen below. */
+.musy-picture-menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-block: var(--musy-sheet-below-head, var(--sp-4));
+  padding-inline: var(--musy-sheet-edge, var(--sp-4));
+  overflow-y: auto;
+  background-color: var(--surface);
+  color: var(--on-surface);
+}
+
+/* Bottom right of the card, mirroring the X: the pen always, the reset above
+   it once the picture has been touched. It moves up with the card's bottom
+   edge when the instruction opens. */
+.musy-picture-menu__corner {
+  position: absolute;
+  inset-block-end: var(--musy-sheet-head-inset, var(--sp-4));
+  inset-inline-end: var(--musy-sheet-head-inset, var(--sp-4));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* ═══ 25d · PICTURE CARD ═══════════════════════════════════════════════════
+   `PictureCard.tsx`, from the app's `.musie-cardshow` since 2026-12-01. The
+   root is the room — a size container filling its parent — and the frame
+   asks it which way round it is: taller than wide, the whole height at most
+   9:16; wider than tall, 16:9. The picture fills the frame, cropped. */
+.musy-picture-card {
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.musy-picture-card__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-media);
+  inline-size: min(100cqi, 100cqb * 9 / 16);
+  block-size: 100cqb;
+}
+
+@container (orientation: landscape) {
+  .musy-picture-card__frame {
+    inline-size: min(100cqi, 100cqb * 16 / 9);
+    block-size: auto;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.musy-picture-card__picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
 /* ═══ 26 · RADIO IMAGE ══════════════════════════════════════════════════════
    A grid of pictures you choose one of. `RadioImage.tsx` carries the argument
    for why this is not §7.9 with the label switched off; this is its geometry.

@@ -36,7 +36,7 @@
  * become a deliberate act rather than a side effect of navigation.
  */
 import * as React from 'react';
-import { Message, SheetPicture, useViewportFill } from '@musie/design-system';
+import { Message, PictureCard, useViewportFill } from '@musie/design-system';
 import { Markdown } from './Markdown';
 import { useT } from '../i18n/localeContext';
 import { contentImageUrl } from '../lib/assets';
@@ -96,15 +96,15 @@ export function SessionView({
           focus sheet's card rule, applied to the room under the step's words:
           taller than wide, the whole height at most 9:16; wider than tall,
           16:9 — cropped (cover), --radius-media corners. With nothing to
-          expand there is no sheet on this step any more. */}
+          expand there is no sheet on this step any more. The card is the
+          design system's `PictureCard` (2026-12-01); the figure is the room
+          this screen gives it. */}
       {card !== null && (
         <figure ref={fillRef} className="musie-cardshow">
-          <div className="musie-cardshow__frame">
-            <SheetPicture
-              src={contentImageUrl(card.imageUrl ?? '')}
-              alt={card.imageAlt ?? t('session.cards.fallbackAlt', { code: card.code })}
-            />
-          </div>
+          <PictureCard
+            src={contentImageUrl(card.imageUrl ?? '')}
+            alt={card.imageAlt ?? t('session.cards.fallbackAlt', { code: card.code })}
+          />
         </figure>
       )}
     </>

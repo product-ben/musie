@@ -53,12 +53,12 @@
  */
 import * as React from 'react';
 import {
-  ContentList, Button, IconButton, Message, MusicPlayer, RadioGroupText, Sheet, SheetPicture,
-  Switch, TrackButton, useScrollSnap, useViewportFill,
+  ContentList, Button, IconButton, Message, MusicPlayer, PicturePlay, PicturePlayMenu, Sheet,
+  SheetPicture, Switch, TrackButton, useScrollSnap, useViewportFill,
 } from '@musie/design-system';
 import type { ContentListItem, LightboxOrigin } from '@musie/design-system';
 import {
-  ArrowDown, ArrowRight, Check, Info, Pause, Pencil, Play, RotateCcw, Volume2, VolumeX,
+  ArrowDown, ArrowRight, Info, Pause, Play, RotateCcw, Volume2, VolumeX,
 } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useLayers } from '../lib/layers';
@@ -72,9 +72,8 @@ import type { Card, Exercise, ListenAudio } from '../lib/content';
 import { contentImageUrl } from '../lib/assets';
 import { leftClock } from '../lib/leftClock';
 import { parseMarkdown, plainText } from '../lib/markdown';
-import { PicturePlay } from '../picturePlay/PicturePlay';
 import {
-  EFFECTS, effectEntry, isEffectId, isPlayable, rememberEffect, tabEffect,
+  EFFECT_LABEL_KEYS, isPlayable, rememberEffect, tabEffect,
 } from '../picturePlay/effects';
 import type { EffectId } from '../picturePlay/effects';
 
@@ -1023,37 +1022,37 @@ export function SessionListen({
   }, [mixTime, t]);
 
   /* ── PLAYING WITH THE PICTURE ─────────────────────────────────────────────
-     One effect per TAB, drawn at random among the four and never „Gar nicht“;
-     a choice in the pen's menu holds until the tab closes (`effects.ts`). The
-     menu replaces the picture while it is open, and the X waits for it. */
+     The design system's `PicturePlay` (since 2026-12-01): the canvas in the
+     card's layer, the pen and its menu in the overlay. What is chosen is the
+     product's: one effect per TAB, drawn at random among the four and never
+     „Gar nicht“; a choice in the pen's menu holds until the tab closes
+     (`effects.ts`). The menu replaces the picture while it is open, and the X
+     waits for it. */
   const [effect, setEffect] = React.useState<EffectId>(() => tabEffect());
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
   const [resetSignal, setResetSignal] = React.useState(0);
   const [unsupported, setUnsupported] = React.useState(false);
-  const settleRef = React.useRef<number | undefined>(undefined);
 
   /* A new effect starts untouched; the reset shows once the picture has been
      touched, and goes again once an effect that heals by itself has had the
-     time to. */
+     time to (`onSettle`). */
   React.useEffect(() => {
     setTouched(false);
-    return () => window.clearTimeout(settleRef.current);
   }, [effect]);
-  const onPictureTouch = React.useCallback(() => {
-    window.clearTimeout(settleRef.current);
-    setTouched(true);
-  }, []);
-  const onPictureRelease = React.useCallback(() => {
-    const settle = effectEntry(effect).settleMs;
-    if (settle !== null) settleRef.current = window.setTimeout(() => setTouched(false), settle);
-  }, [effect]);
+  const onPictureTouch = React.useCallback(() => setTouched(true), []);
+  const onPictureSettle = React.useCallback(() => setTouched(false), []);
   const onPictureUnsupported = React.useCallback(() => setUnsupported(true), []);
 
-  const effectOptions = EFFECTS.map((entry) => ({ value: entry.id, label: t(entry.labelKey) }));
+  const effectLabels = {
+    water: t(EFFECT_LABEL_KEYS.water),
+    morph: t(EFFECT_LABEL_KEYS.morph),
+    stir: t(EFFECT_LABEL_KEYS.stir),
+    marble: t(EFFECT_LABEL_KEYS.marble),
+    none: t(EFFECT_LABEL_KEYS.none),
+  };
 
-  const chooseEffect = (value: string) => {
-    if (!isEffectId(value) || value === effect) return;
+  const chooseEffect = (value: EffectId) => {
     rememberEffect(value);
     setEffect(value);
   };
@@ -1074,55 +1073,32 @@ export function SessionListen({
             key={effect}
             effect={effect}
             src={pictureSrc}
-            label={t('session.picture.canvas', { name: t(effectEntry(effect).labelKey) })}
+            label={t('session.picture.canvas', { name: effectLabels[effect] })}
             resetSignal={resetSignal}
             onTouch={onPictureTouch}
-            onRelease={onPictureRelease}
+            onSettle={onPictureSettle}
             onUnsupported={onPictureUnsupported}
           />
         )}
       </>
     ),
     overlay: unsupported ? undefined : (
-      <>
-        {/* „The context (label & radio group) menu replaces the image.“ */}
-        {menuOpen && (
-          <div id="musie-picture-effects" className="musie-focus__menu">
-            <RadioGroupText
-              name="musie-picture-effect"
-              legend={t('session.picture.legend')}
-              options={effectOptions}
-              value={effect}
-              onValueChange={chooseEffect}
-              onOptionActivate={() => setMenuOpen(false)}
-              emptyLabel={t('content.empty')}
-            />
-          </div>
-        )}
-        {/* Bottom right: the reset above the pen; the pen always there, a
-            check while its menu is open. */}
-        <div className="musie-focus__corner">
-          {touched && !menuOpen && isPlayable(effect) && (
-            <IconButton
-              glyph={RotateCcw}
-              label={t('session.picture.reset')}
-              tooltip={false}
-              onClick={() => {
-                setResetSignal((n) => n + 1);
-                setTouched(false);
-              }}
-            />
-          )}
-          <IconButton
-            glyph={menuOpen ? Check : Pencil}
-            label={menuOpen ? t('session.picture.chooseClose') : t('session.picture.choose')}
-            tooltip={false}
-            aria-expanded={menuOpen}
-            aria-controls={menuOpen ? 'musie-picture-effects' : undefined}
-            onClick={() => setMenuOpen((open) => !open)}
-          />
-        </div>
-      </>
+      <PicturePlayMenu
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        value={effect}
+        onValueChange={chooseEffect}
+        effectLabels={effectLabels}
+        legend={t('session.picture.legend')}
+        chooseLabel={t('session.picture.choose')}
+        chooseCloseLabel={t('session.picture.chooseClose')}
+        resetLabel={t('session.picture.reset')}
+        resettable={touched}
+        onReset={() => {
+          setResetSignal((n) => n + 1);
+          setTouched(false);
+        }}
+      />
     ),
   };
 

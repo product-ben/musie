@@ -13688,3 +13688,44 @@ What I need from Ben:
 - Is 0:58 where the Bodyscan's introduction ends?
 - Should the opening also play in solo?
 - Should the walk's cards get the effects?
+
+## Focus sheet in Storybook — the effects and the card frame moved into the design system (2026-12-01)
+
+Where: `packages/design-system/src/PicturePlay.tsx` (+ `src/picturePlay/`),
+`src/PictureCard.tsx`, `musy-components.css` §25c–25d,
+`stories/Sheet.stories.tsx`, `PicturePlay.stories.tsx`,
+`PictureCard.stories.tsx`; here `src/picturePlay/effects.ts`,
+`SessionListen.tsx`, `SessionView.tsx`, `shell.css`
+
+What I checked: Ben's ask, „apply all the changes we made here on storybook
+level“, and his answer when asked how far: „Move them into the DS“ (not
+„stories only“). The Sheet stories still showed the walk's old lead page and
+a picture with no pen, effect or question.
+
+What I did:
+
+- **`PicturePlay` + `PicturePlayMenu`** are the system's: the canvas and
+  the four WebGL effects (moved with `git mv`, unchanged), and the pen, reset
+  and menu. The menu reads the Sheet's own `--musy-sheet-head-inset` /
+  `--musy-sheet-below-head`, so the app's copy of that sum
+  (`--musie-focus-corner`) is gone. The settle timer moved INTO
+  `PicturePlay` (`onSettle`), because how long an effect takes to heal is a
+  fact about the effect.
+- **`PictureCard`** is the system's: the room-shaped card from the view
+  step, which closes the L14.3 request logged in the second round. The app's
+  `.musie-cardshow` now only says how tall the room is.
+- **The app keeps what the product decides**: the per-tab draw, the stored
+  choice and the catalogue words (`effects.ts`, its tests unchanged but for
+  the list's shape).
+- **Sheet's stories mirror the screens**, with the app's English copy:
+  the walk (five cards, words up, chevrons from the first card, Continue on
+  the last), Focus Picture with live effects and the pen menu, a new Focus
+  Picture Met, Focus Text as the Bodyscan with skip and mute, Focus Stage as
+  the instruments. `WithStage` went (the instruments have no headline any
+  more); `SingleBody` and `OnePage` say what they are now.
+
+Why: Storybook can only show what the design system holds, and Ben chose
+the move over a still picture.
+
+What I need from Ben: nothing, just recording it. The app's behaviour is
+meant to be unchanged; the bench walk re-ran after the move.

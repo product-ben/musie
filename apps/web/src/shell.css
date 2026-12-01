@@ -2383,17 +2383,10 @@
    What the listen and play steps put INTO the design system's `Sheet`: the
    words, the picture's effect and its menu, and the two controls a listening
    exercise keeps. The frame, the head, the row and the sliding instruction
-   are the Sheet's (musy-components.css §25). A permitted L14 pattern: every
-   declaration resolves to a Layer 1 token, a keyword or arithmetic over one
-   (L14.1), and the classes are `musie-` (L14.2).
-
-   `--musie-focus-corner` is where the Sheet's own head sits inside the frame
-   — --sp-5 from the edge to a glyph, less half the target's padding round
-   it — so the pen in the bottom corner mirrors the X in the top one. */
-.musie-focus__menu,
-.musie-focus__corner {
-  --musie-focus-corner: calc(var(--sp-5) - (var(--target-primary) - var(--icon-size-md)) / 2);
-}
+   are the Sheet's (musy-components.css §25); the picture's effect, its pen
+   and its menu are `PicturePlay`'s (§25c) since 2026-12-01. A permitted L14
+   pattern: every declaration resolves to a Layer 1 token, a keyword or
+   arithmetic over one (L14.1), and the classes are `musie-` (L14.2). */
 
 /* ── THE WORDS BEHIND „WAS SOLLTE ICH MACHEN?“ ───────────────────────────
    In the sliding instruction, over the page — the experiment's heading-md
@@ -2454,55 +2447,6 @@
 
 .musie-focus__controls > .musy-btn {
   margin-inline-start: calc(var(--sp-2) * -1);
-}
-
-/* ── THE PICTURE, PLAYED WITH ─────────────────────────────────────────────
-   `PicturePlay`'s box over the card in the Sheet's layer, and the canvas it
-   makes in it: as large as the card, and the page does not scroll or zoom
-   under a finger on it. */
-.musie-picture-play {
-  position: absolute;
-  inset: 0;
-  touch-action: none;
-}
-
-.musie-picture-play__canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  touch-action: none;
-}
-
-/* „The context (label & radio group) menu replaces the image“ — over the
-   whole card, in the dark palette the Sheet's overlay carries; the effect
-   keeps running under it. Anchored at the bottom beside the pen that opened
-   it, clear of the head above and the pen below. */
-.musie-focus__menu {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding-block: calc(var(--musie-focus-corner) + var(--target-primary) + var(--sp-4));
-  padding-inline: var(--sp-5);
-  overflow-y: auto;
-  background-color: var(--surface);
-  color: var(--on-surface);
-}
-
-/* Bottom right of the card, mirroring the X: the pen always, and the reset
-   above it once the picture has been touched. It moves up with the card's
-   bottom edge when the instruction opens. */
-.musie-focus__corner {
-  position: absolute;
-  inset-block-end: var(--musie-focus-corner);
-  inset-inline-end: var(--musie-focus-corner);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-2);
 }
 
 
@@ -2868,36 +2812,17 @@
    that row measures. Never less than two of the largest spacing steps, so a
    short landscape phone still shows a card.
 
-   It is a size CONTAINER, and the card asks it which way round it is — the
-   focus sheet's rule: taller than wide, the whole height at most 9:16; wider
-   than tall, 16:9. `SheetPicture` fills the frame, cropped. */
+   What goes IN the room is the design system's `PictureCard` (§25d, since
+   2026-12-01), which asks the room which way round it is — the focus
+   sheet's rule: taller than wide, the whole height at most 9:16; wider than
+   tall, 16:9. This class only says how much of the screen the room is. */
 .musie-cardshow {
-  container-type: size;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
   margin-block: var(--space-gap-group) 0;
   margin-inline: 0;
   block-size: max(
     calc(var(--sp-10) * 2),
     calc(var(--viewport-block) - var(--musy-fill-offset, var(--chrome-block)) - var(--target-primary) - var(--space-section) - var(--space-gap-group))
   );
-}
-
-.musie-cardshow__frame {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-media);
-  inline-size: min(100cqi, 100cqb * 9 / 16);
-  block-size: 100cqb;
-}
-
-@container (orientation: landscape) {
-  .musie-cardshow__frame {
-    inline-size: min(100cqi, 100cqb * 16 / 9);
-    block-size: auto;
-    aspect-ratio: 16 / 9;
-  }
 }
 
 /* ── THE CARD WALK'S WORDS ────────────────────────────────────────────────

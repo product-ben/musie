@@ -1,54 +1,44 @@
 /**
- * THE WAYS TO PLAY WITH THE PICTURE — four effects and „Gar nicht“, as Ben
- * chose them in the focus-sheet experiment (2026-11-27 / 30; logged in
- * apps/web/OPEN-QUESTIONS.md).
+ * THE WAYS TO PLAY WITH THE PICTURE — the product's half. The four effects
+ * and „Gar nicht“, as Ben chose them in the focus-sheet experiment
+ * (2026-11-27 / 30; logged in apps/web/OPEN-QUESTIONS.md), are the design
+ * system's `PicturePlay` since 2026-12-01 — the canvas, the pen and its menu,
+ * and how long each effect takes to heal. What stays here is what the
+ * PRODUCT decides:
  *
- *   · A new tab draws one of the four at random — never „Gar nicht“.
- *   · A choice in the pen's menu holds for the rest of the tab.
- *   · `sessionStorage` is exactly that lifetime: a reload keeps it, a closed
+ *   · the words for each, from the catalogue (rule 7);
+ *   · a new tab draws one of the four at random — never „Gar nicht“;
+ *   · a choice in the pen's menu holds for the rest of the tab.
+ *     `sessionStorage` is exactly that lifetime: a reload keeps it, a closed
  *     tab forgets it, and the next tab draws again.
- *
- * `settleMs`: how long after the finger lifts the effect has healed by
- * itself, so the reset button can go again — read off each effect's own
- * constants, not tuned. Wasser: DAMP 0.986 per 1/60 s leaves ~3 % after 4 s.
- * Morphen: RELAX_FREE 1.2 s leaves ~4 % after 4 s. Verrühren: RETURN_TAU 6 s,
- * all but back after 3·TAU. Marmorieren never springs back.
  */
+import { PICTURE_EFFECTS, isPictureEffectChoice } from '@musie/design-system';
+import type { PictureEffect, PictureEffectChoice } from '@musie/design-system';
 import type { MessageKey } from '../i18n';
 
-export type EffectId = 'water' | 'morph' | 'stir' | 'marble' | 'none';
-export type PlayableEffectId = Exclude<EffectId, 'none'>;
+export type EffectId = PictureEffectChoice;
+export type PlayableEffectId = PictureEffect;
 
-export interface EffectEntry {
-  id: EffectId;
-  /** The menu's label. */
-  labelKey: MessageKey;
-  settleMs: number | null;
-}
+/** Each choice's words in the menu, and in the canvas's name. */
+export const EFFECT_LABEL_KEYS: Readonly<Record<EffectId, MessageKey>> = {
+  water: 'session.picture.effect.water',
+  morph: 'session.picture.effect.morph',
+  stir: 'session.picture.effect.stir',
+  marble: 'session.picture.effect.marble',
+  none: 'session.picture.effect.none',
+};
 
-/** In menu order; „Gar nicht“ is the last row (Ben, 2026-11-30). */
-export const EFFECTS: readonly EffectEntry[] = [
-  { id: 'water', labelKey: 'session.picture.effect.water', settleMs: 4000 },
-  { id: 'morph', labelKey: 'session.picture.effect.morph', settleMs: 4000 },
-  { id: 'stir', labelKey: 'session.picture.effect.stir', settleMs: 18000 },
-  { id: 'marble', labelKey: 'session.picture.effect.marble', settleMs: null },
-  { id: 'none', labelKey: 'session.picture.effect.none', settleMs: null },
-];
+/** In menu order, „Gar nicht“ last — the design system's order. */
+export const EFFECTS: readonly EffectId[] = PICTURE_EFFECTS;
 
 const DRAWN: readonly PlayableEffectId[] = ['water', 'morph', 'stir', 'marble'];
 
 export const EFFECT_STORAGE_KEY = 'musie-picture-effect';
 
-export function isEffectId(value: unknown): value is EffectId {
-  return typeof value === 'string' && EFFECTS.some((entry) => entry.id === value);
-}
+export const isEffectId = isPictureEffectChoice;
 
 export function isPlayable(id: EffectId): id is PlayableEffectId {
   return id !== 'none';
-}
-
-export function effectEntry(id: EffectId): EffectEntry {
-  return EFFECTS.find((entry) => entry.id === id) ?? EFFECTS[0];
 }
 
 interface StorageLike {

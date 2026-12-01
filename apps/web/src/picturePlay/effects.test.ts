@@ -12,7 +12,7 @@ function memory(initial: Record<string, string> = {}) {
 
 describe('picture effects', () => {
   it('lists the four effects and „Gar nicht“ last', () => {
-    expect(EFFECTS.map((entry) => entry.id)).toEqual(['water', 'morph', 'stir', 'marble', 'none']);
+    expect(EFFECTS).toEqual(['water', 'morph', 'stir', 'marble', 'none']);
   });
 
   it('never draws „Gar nicht“ for a new tab', () => {

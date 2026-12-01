@@ -12,20 +12,49 @@
  * the component is controlled on purpose — a sheet holding its own index could
  * not express "the way on appears once the last page has been reached", which
  * is the one thing the first consumer needs.
+ *
+ * THE STORIES MIRROR THE APP (2026-12-01): each focus story is composed the
+ * way its screen composes the Sheet — `CardSheet.tsx` for the walk,
+ * `SessionListen.tsx` for the picture and the words, `SessionPlay.tsx` for
+ * the instruments — with the app's English copy, so what Storybook shows is
+ * what a person sees. The state the screens hold (which effect, whether the
+ * words are up, play or pause) is held here the same way, for the same
+ * reason as the index above.
  */
 import * as React from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Sheet } from '../src/Sheet';
+import { Sheet, SheetPicture } from '../src/Sheet';
 import type { SheetPage } from '../src/Sheet';
-import { Info, Pause } from 'lucide-react';
+import { PicturePlay, PicturePlayMenu } from '../src/PicturePlay';
+import type { PictureEffectChoice } from '../src/PicturePlay';
+import { ArrowRight, Info, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '../src/Button';
 import { IconButton } from '../src/IconButton';
-import { singlePane } from './_decorators';
+import { Switch } from '../src/Switch';
+import { asset, singlePane } from './_decorators';
 
 /* The five pictures the first consumer walks, as blocks of colour: the real
    ones are the Mindfulness deck's artwork, which does not ship with the
    package. What matters to the component is that a page is full-bleed. */
 const SWATCHES = ['#1b4f72', '#117a65', '#7d6608', '#6c3483', '#922b21'];
+
+/* The focus sheet's picture: the package's own illustration of the card
+   exercise, so the effects have real lines to move. Same origin, so WebGL may
+   read it. */
+const PICTURE_SRC = asset('assets/web/exercises/mindfulness-cards.webp');
+const PICTURE_ALT = 'Five cards fanned out, and one held in a hand';
+
+/* The app's heading steps for the words, written inline: a story may not
+   reach into apps/web's stylesheet. heading-md is the instruction's (and the
+   card walk's) step; heading-lg the words in a frame with no picture. */
+const typeStep = (step: 'heading-md' | 'heading-lg' | 'body-lg'): React.CSSProperties => ({
+  margin: 0,
+  fontFamily: `var(--type-${step}-family)`,
+  fontSize: `var(--type-${step}-size)`,
+  fontWeight: `var(--type-${step}-weight)` as React.CSSProperties['fontWeight'],
+  lineHeight: `var(--type-${step}-line)`,
+  letterSpacing: `var(--type-${step}-tracking)`,
+});
 
 function picture(colour: string, caption: string): React.ReactNode {
   return (
@@ -44,24 +73,16 @@ function picture(colour: string, caption: string): React.ReactNode {
   );
 }
 
-const LEAD = (
-  <div style={{ padding: 'var(--space-inset-sheet)', maxInlineSize: 'var(--measure-body)' }}>
-    <h2 style={{ marginBlockStart: 0 }}>
-      If you are on your phone, turn it to landscape. Then look at the five cards and
-      breathe in and out once with each of them.
-    </h2>
-  </div>
-);
+/* ONE PAGE PER CARD (2026-11-30, second round): the words that were the
+   walk's first page are its instruction now, up when the sheet opens. */
+const PAGES: SheetPage[] = SWATCHES.map((colour, i) => ({
+  id: `card-${i + 1}`,
+  /* A picture page: the frame becomes a card, the dots take their white tone. */
+  media: true,
+  content: picture(colour, `Card ${i + 1}`),
+}));
 
-const PAGES: SheetPage[] = [
-  { id: 'lead', content: LEAD },
-  ...SWATCHES.map((colour, i) => ({
-    id: `card-${i + 1}`,
-    /* Full-bleed, so the position row switches to its white tone. */
-    media: true,
-    content: picture(colour, `Card ${i + 1}`),
-  })),
-];
+const WALK_WORDS = 'Look at the five cards and breathe in and out once with each of them.';
 
 const LABELS = {
   title: 'Your cards',
@@ -99,21 +120,28 @@ const meta = {
           '',
           '**The consumer owns the index**, the same split Carousel and Music Player make.',
           '',
-          '**The foot is computed by the consumer from the index** — a way in on the',
-          'first page, nothing in the middle, a way on at the end. That is a decision',
-          'about a flow, not about sheets. It hugs its label and wraps before it',
-          'overflows, so a long German label at phone width arrives full width and on two',
-          'lines without a breakpoint saying so.',
+          '**The foot is computed by the consumer from the index** — the card walk shows',
+          'nothing there until its last card, then the way on. That is a decision about a',
+          'flow, not about sheets. It hugs its label and wraps before it overflows, so a',
+          'long German label at phone width arrives full width and on two lines without a',
+          'breakpoint saying so.',
           '',
-          '**The paging chevrons are this component’s**, appear once the first page is',
-          'behind you, and follow §7.8 Carousel’s emphasis rule: forward is `primary`',
-          'while going on is the only thing to do, and steps down the moment the sheet’s',
-          'own CTA lights up. Back is derived one rung below forward and is never louder.',
+          '**The paging chevrons are this component’s** and are there from the first page,',
+          'previous disabled on it (Ben, 2026-11-30, second round: „Die Buttons für weiter',
+          'und zurück sind direkt sichtbar“). They follow §7.8 Carousel’s emphasis rule:',
+          'forward is `primary` while going on is the only thing to do, and steps down the',
+          'moment the sheet’s own CTA lights up. Back is derived one rung below forward and',
+          'is never louder.',
           '',
           '**A page marked `media` makes the frame a card** in the window’s shape — taller',
           'than wide: the whole height, at most 9:16; wider: 16:9 — with `--radius-media`',
           'corners (Ben, 2026-11-30). While a picture is the current page the dots take',
-          'their white tone and the head (bar and X) the dark palette.',
+          'their white tone and the head (bar and X) the dark palette. An open instruction',
+          'MASKS the card from below; its pages keep the card’s full height.',
+          '',
+          '**What plays on a picture is `PicturePlay`** (its own page): the canvas in',
+          '`media.layer` over `SheetPicture`, the pen and its menu in `media.overlay`. See',
+          '*Focus Picture* below.',
           '',
           '**The focus-sheet layout, for every sheet** (Ben, 2026-11-30): a head row over',
           'the frame’s top edge (`progress`, then the X), and a foot row at the bottom —',
@@ -153,15 +181,29 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Opens on the instruction, with the one thing the first page offers. */
+/**
+ * The card walk, as `CardSheet.tsx` composes it: it opens on the first card
+ * with the words already up, the toggle for them at the start of the row.
+ */
 function Walk({ startAt = 0 }: { startAt?: number }) {
   const [open, setOpen] = React.useState(true);
   const [index, setIndex] = React.useState(startAt);
+  const [instructionOpen, setInstructionOpen] = React.useState(true);
   const last = index === PAGES.length - 1;
 
   return (
     <>
-      {!open && <Button onClick={() => setOpen(true)}>Draw 5 cards</Button>}
+      {!open && (
+        <Button
+          onClick={() => {
+            setIndex(0);
+            setInstructionOpen(true);
+            setOpen(true);
+          }}
+        >
+          Draw 5 cards
+        </Button>
+      )}
       <Sheet
         {...LABELS}
         open={open}
@@ -169,30 +211,42 @@ function Walk({ startAt = 0 }: { startAt?: number }) {
         pages={PAGES}
         index={index}
         onIndexChange={setIndex}
-        foot={
-          index === 0 ? (
-            <Button onClick={() => setIndex(1)}>Look at the first image</Button>
-          ) : last ? (
-            <Button onClick={() => setOpen(false)}>Continue</Button>
-          ) : undefined
-        }
+        lead={(
+          <Button
+            variant="ghost"
+            size="min"
+            wrap
+            leadingIcon={Info}
+            aria-expanded={instructionOpen}
+            onClick={() => setInstructionOpen((shown) => !shown)}
+          >
+            {instructionOpen ? 'Hide the instructions' : 'What should I do?'}
+          </Button>
+        )}
+        instruction={{
+          open: instructionOpen,
+          text: <p style={{ ...typeStep('heading-md'), maxInlineSize: 'var(--measure-body)' }}>{WALK_WORDS}</p>,
+        }}
+        foot={last ? <Button onClick={() => setOpen(false)}>Continue</Button> : undefined}
       />
     </>
   );
 }
 
 /**
- * The whole walk. Page 1 is the instruction and offers one wide action; pages
- * 2–6 are full-bleed and carry the chevrons; the last one adds the way on.
+ * The whole walk (2026-11-30, second round). It opens on the first card with
+ * the words slid up — „Anweisung ausblenden“ puts them away, and the card is
+ * masked, not squeezed. The chevrons are there from the first card, previous
+ * disabled on it; „Weiter“ joins them on the last.
  */
 export const Default: Story = { render: () => <Walk /> };
 
-/** The second page — where *previous* is enabled rather than disabled, which
+/** The second card — where *previous* is enabled rather than disabled, which
  *  is the one place the first consumer's brief was read against (and asked
  *  about before it was). */
 export const SecondPage: Story = { render: () => <Walk startAt={1} /> };
 
-/** The last page: the way on takes `primary` and the forward chevron, which
+/** The last card: the way on takes `primary` and the forward chevron, which
  *  has nowhere left to go, steps down beside it. */
 export const LastPage: Story = { render: () => <Walk startAt={PAGES.length - 1} /> };
 
@@ -222,10 +276,10 @@ export const WithHeader: Story = {
 };
 
 /**
- * **No pages at all** — one body between the same header and foot. This is the
- * listen step's own sheet: a question above, a picture and a countdown beside
- * each other, and the way on at the bottom right. Compare the two corners with
- * `WithHeader` above: they do not move.
+ * **No pages at all** — one body under the header. This is the goal sheet's
+ * shape: the question pinned at the top, the choices centred in the room
+ * below it. Compare the header's corner with `WithHeader` above: it does not
+ * move.
  */
 export const SingleBody: Story = {
   render: () => (
@@ -233,17 +287,12 @@ export const SingleBody: Story = {
       {...LABELS}
       open
       onOpenChange={() => {}}
-      header={
-        <>
-          <h2 style={{ margin: 0 }}>What picture forms in your mind’s eye?</h2>
-          <Button variant="secondary" size="min" onClick={() => {}}>Please help me</Button>
-        </>
-      }
-      foot={<Button onClick={() => {}}>Ready? Start reflecting</Button>}
+      header={<h2 style={{ margin: 0 }}>What do you need right now?</h2>}
     >
-      <div style={{ display: 'grid', gap: 'var(--space-gap-group)', justifyItems: 'start' }}>
-        <div style={{ inlineSize: '20rem', aspectRatio: '1.41', background: SWATCHES[0], borderRadius: 'var(--radius-md)' }} />
-        <p style={{ margin: 0, fontSize: 'var(--type-display-sm-size, 2.5rem)' }}>01:29</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(10rem, 1fr))', gap: 'var(--space-gap-group)' }}>
+        {SWATCHES.slice(0, 3).map((colour) => (
+          <div key={colour} style={{ aspectRatio: '1.41', background: colour, borderRadius: 'var(--radius-md)' }} />
+        ))}
       </div>
     </Sheet>
   ),
@@ -251,8 +300,9 @@ export const SingleBody: Story = {
 
 /**
  * A single page — no dots, no chevrons, and the foot is whatever the screen
- * offers. This is the shape a one-card exercise gets, and it falls out of the
- * page count rather than out of a prop.
+ * offers. It falls out of the page count rather than out of a prop. No screen
+ * opens one today: the one-card step shows its card in place
+ * (`PictureCard`, 2026-11-30, second round).
  */
 export const OnePage: Story = {
   render: function OneCard() {
@@ -264,10 +314,10 @@ export const OnePage: Story = {
           {...LABELS}
           open={open}
           onOpenChange={setOpen}
-          pages={[{ id: 'only', content: picture(SWATCHES[2], 'Your card') }]}
+          pages={[{ id: 'only', media: true, content: picture(SWATCHES[2], 'Your card') }]}
           index={0}
           onIndexChange={() => {}}
-          foot={<Button variant="secondary" onClick={() => setOpen(false)}>Continue</Button>}
+          foot={<Button onClick={() => setOpen(false)}>Continue</Button>}
         />
       </>
     );
@@ -321,92 +371,245 @@ function Strings() {
   );
 }
 
-/**
- * `stage`: something to play under every slot, out to the screen's edges — the
- * harp's strings running the full height behind the headline and the clock, as
- * in its experiment (2026-11-09). The header and foot let a press through
- * except on their controls.
- */
-export const WithStage: Story = {
-  render: () => (
-    <Sheet
-      {...LABELS}
-      open
-      onOpenChange={() => {}}
-      stage={<Strings />}
-      header={<h2 style={{ margin: 0 }}>Breathe deeply in and out</h2>}
-      foot={<Button onClick={() => {}}>Continue to reflection</Button>}
-    />
-  ),
-};
-
-/** A clock for the stories' bars: ninety seconds, looping. */
-function useDemoProgress() {
+/** A clock for the stories' bars: ninety seconds, looping — or, once the
+ *  minimum is met, full. */
+function useDemoProgress(met = false) {
   const start = React.useRef(performance.now());
   return React.useCallback(() => {
+    if (met) return { share: 1, text: '0:00 left' };
     const seconds = ((performance.now() - start.current) / 1000) % 90;
     const left = Math.ceil(90 - seconds);
     return { share: seconds / 90, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` };
-  }, []);
+  }, [met]);
 }
 
-const PICTURE = (
-  <div
-    aria-hidden="true"
-    style={{ position: 'absolute', inset: 0, background: 'linear-gradient(160deg, #1b4f72, #117a65 55%, #7d6608)' }}
-  />
+/** Play and pause, the row's first control in every focus sheet. */
+function Transport() {
+  const [playing, setPlaying] = React.useState(true);
+  return (
+    <IconButton
+      glyph={playing ? Pause : Play}
+      label={playing ? 'Pause' : 'Play'}
+      tooltip={false}
+      onClick={() => setPlaying((was) => !was)}
+    />
+  );
+}
+
+/** „Bereit zum Reflektieren?“ while the minimum runs: a secondary. */
+const REFLECT_EARLY = <Button variant="secondary" size="min" wrap onClick={() => {}}>Ready to reflect?</Button>;
+
+/** Once the minimum is met: the row's primary, with an arrow. */
+const REFLECT = (
+  <Button variant="primary" size="min" wrap leadingIcon={ArrowRight} onClick={() => {}}>Ready to reflect?</Button>
 );
 
-/** The focus sheet's bottom row and instruction, shared by the three below. */
-function FocusSheet({ variant }: { variant: 'picture' | 'text' | 'stage' }) {
+const EFFECT_LABELS: Record<PictureEffectChoice, string> = {
+  water: 'Water',
+  morph: 'Morph',
+  stir: 'Stir the colours',
+  marble: 'Marble',
+  none: 'Not at all',
+};
+
+/* Since 2026-11-30 (second round) the question IS the headline: one of three,
+   drawn per session. This is the first. */
+const QUESTION = 'As you listen, notice what picture forms in your mind’s eye. If you like, play with the picture.';
+
+/**
+ * The listen step with a card, as `SessionListen.tsx` composes it: the card's
+ * picture with an effect on it, the pen in its corner, the question behind
+ * „What should I do?“.
+ */
+function FocusPictureSheet({ met }: { met: boolean }) {
   const [instruction, setInstruction] = React.useState(false);
-  const read = useDemoProgress();
-  const reflect = <Button variant="secondary" size="min" onClick={() => {}}>Ready to reflect?</Button>;
+  const [effect, setEffect] = React.useState<PictureEffectChoice>('water');
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const [touched, setTouched] = React.useState(false);
+  const [resetSignal, setResetSignal] = React.useState(0);
+  const [unsupported, setUnsupported] = React.useState(false);
+  const read = useDemoProgress(met);
+  const toggleLabel = instruction ? 'Hide the instructions' : 'What should I do?';
+  const toggle = () => setInstruction((open) => !open);
+
   return (
     <Sheet
       title="Listening"
       closeLabel="End listening"
       open
-      onOpenChange={() => {}}
+      /* Escape closes the effect menu first; the X waits for it. */
+      onOpenChange={(next) => { if (!next) setMenuOpen(false); }}
+      closeDisabled={menuOpen}
       progress={{ label: 'Minimum time', read }}
-      media={variant === 'picture' ? { layer: PICTURE } : undefined}
-      stage={variant === 'stage' ? <Strings /> : undefined}
-      lead={<IconButton glyph={Pause} label="Pause" tooltip={false} onClick={() => {}} />}
-      foot={variant === 'text' ? reflect : (
-        <Button
-          variant="ghost"
-          size="min"
-          leadingIcon={Info}
-          aria-expanded={instruction}
-          onClick={() => setInstruction((open) => !open)}
-        >
-          {instruction ? 'Hide the instructions' : 'What should I do?'}
+      media={{
+        layer: (
+          <>
+            <SheetPicture src={PICTURE_SRC} alt={PICTURE_ALT} />
+            {effect !== 'none' && !unsupported && (
+              <PicturePlay
+                key={effect}
+                effect={effect}
+                src={PICTURE_SRC}
+                label={`Play with the picture: ${EFFECT_LABELS[effect]}`}
+                resetSignal={resetSignal}
+                onTouch={() => setTouched(true)}
+                onSettle={() => setTouched(false)}
+                onUnsupported={() => setUnsupported(true)}
+              />
+            )}
+          </>
+        ),
+        overlay: unsupported ? undefined : (
+          <PicturePlayMenu
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            value={effect}
+            onValueChange={(next) => {
+              setEffect(next);
+              setTouched(false);
+            }}
+            effectLabels={EFFECT_LABELS}
+            legend="How would you like to play with the picture?"
+            chooseLabel="Play with the picture: choose"
+            chooseCloseLabel="Close the choice"
+            resetLabel="Reset the picture"
+            resettable={touched}
+            onReset={() => {
+              setResetSignal((n) => n + 1);
+              setTouched(false);
+            }}
+          />
+        ),
+      }}
+      lead={(
+        <>
+          <Transport />
+          {met && (
+            <IconButton glyph={Info} label={toggleLabel} tooltip={false} aria-expanded={instruction} onClick={toggle} />
+          )}
+        </>
+      )}
+      foot={met ? REFLECT : (
+        <Button variant="ghost" size="min" wrap leadingIcon={Info} aria-expanded={instruction} onClick={toggle}>
+          {toggleLabel}
         </Button>
       )}
-      instruction={variant === 'text' ? undefined : {
+      instruction={{
         open: instruction,
-        text: <p style={{ margin: 0 }}>As you listen, notice what picture forms in your mind’s eye.</p>,
-        action: reflect,
+        text: <h2 style={typeStep('heading-md')}>{QUESTION}</h2>,
+        action: met ? undefined : REFLECT_EARLY,
       }}
-    >
-      {variant === 'text' && (
-        <h2 style={{ margin: 0 }}>Bring your attention to your feet, and slowly upwards.</h2>
-      )}
-    </Sheet>
+    />
   );
 }
 
 /**
- * THE FOCUS SHEET, 2026-11-30 — a picture. The frame is a card in the
+ * THE FOCUS SHEET — a picture to play with. The frame is a card in the
  * window's shape (taller than wide: the whole height, at most 9:16; wider:
  * 16:9) with `--radius-media` corners; the bar and the X lie over its top
- * edge in the dark palette. The instruction rises from below the screen and
- * masks the card from below.
+ * edge in the dark palette. **Drag over the picture** for the effect; the
+ * reset shows above the pen and goes again once the picture has healed. **The
+ * pen** opens the menu over the picture (the X waits for it). **„What should
+ * I do?“** slides the question up and masks the card from below, with
+ * „Ready to reflect?“ in it while the minimum runs. Shown in the analogue
+ * run too, with the card that was scanned (second round).
  */
-export const FocusPicture: Story = { render: () => <FocusSheet variant="picture" /> };
+export const FocusPicture: Story = { render: () => <FocusPictureSheet met={false} /> };
 
-/** The same sheet with words in the frame instead of a picture: full width. */
-export const FocusText: Story = { render: () => <FocusSheet variant="text" /> };
+/** After the minimum: „Ready to reflect?“ is the row's primary with an arrow,
+ *  and the words' toggle is the info icon beside play. */
+export const FocusPictureMet: Story = { render: () => <FocusPictureSheet met /> };
 
-/** An instrument behind everything; the bar and the X over it. */
-export const FocusStage: Story = { render: () => <FocusSheet variant="stage" /> };
+/**
+ * Words in the frame instead of a picture — every listening exercise without
+ * a card; this is the Bodyscan. Under the words, side by side where they fit
+ * and stacked on a phone (second round): skip the intro, while it is still
+ * ahead, and mute the sounds, where a voice-only cut exists.
+ */
+export const FocusText: Story = {
+  render: function Bodyscan() {
+    const read = useDemoProgress();
+    const [skipped, setSkipped] = React.useState(false);
+    const [muted, setMuted] = React.useState(false);
+    return (
+      <Sheet
+        title="Listening"
+        closeLabel="End listening"
+        open
+        onOpenChange={() => {}}
+        progress={{ label: 'Minimum time', read }}
+        lead={<Transport />}
+        foot={REFLECT_EARLY}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--sp-4)' }}>
+          <h2 style={typeStep('heading-lg')}>Let Musie guide you through your body</h2>
+          <p style={typeStep('body-lg')}>
+            Close your eyes and breathe calmly. When your attention wanders, bring it back. That is
+            part of it, and it happens.
+          </p>
+          <div
+            style={{
+              display: 'flex', flexWrap: 'wrap', alignItems: 'center',
+              columnGap: 'var(--space-gap-stack)', rowGap: 'var(--space-gap-related)',
+              marginBlockStart: 'var(--sp-2)',
+            }}
+          >
+            {!skipped && (
+              <Button variant="outline" size="min" onClick={() => setSkipped(true)}>Skip the intro</Button>
+            )}
+            <Switch
+              label="Mute the sounds"
+              checked={muted}
+              onCheckedChange={setMuted}
+              onGlyph={VolumeX}
+              offGlyph={Volume2}
+            />
+          </div>
+        </div>
+      </Sheet>
+    );
+  },
+};
+
+/**
+ * An instrument behind everything, edge to edge (`stage`), as
+ * `SessionPlay.tsx` composes it: no headline — the instrument has the whole
+ * frame — the bar and the X over it, play and pause at the start of the row,
+ * and how to play behind „What should I do?“. The head and the foot let a
+ * press through except on their controls. Pause stops Musie too (second
+ * round), which a story cannot show.
+ */
+export const FocusStage: Story = {
+  render: function Instrument() {
+    const read = useDemoProgress();
+    const [instruction, setInstruction] = React.useState(false);
+    return (
+      <Sheet
+        title="Harp"
+        closeLabel="End playing"
+        open
+        onOpenChange={() => {}}
+        progress={{ label: 'Minimum time', read }}
+        stage={<Strings />}
+        lead={<Transport />}
+        foot={(
+          <Button
+            variant="ghost"
+            size="min"
+            wrap
+            leadingIcon={Info}
+            aria-expanded={instruction}
+            onClick={() => setInstruction((open) => !open)}
+          >
+            {instruction ? 'Hide the instructions' : 'What should I do?'}
+          </Button>
+        )}
+        instruction={{
+          open: instruction,
+          text: <p style={typeStep('heading-md')}>Stroke the strings, or touch them one at a time. Musie answers what you play.</p>,
+          action: REFLECT_EARLY,
+        }}
+      />
+    );
+  },
+};
