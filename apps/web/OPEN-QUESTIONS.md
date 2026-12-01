@@ -13393,6 +13393,236 @@ Every path above that says `vollbild` means this:
   path, `noindex`, fullscreen on the press, the effect drawing, a touch, the
   reset, close; no 4xx, no console error.
 
+### Follow-up, 2026-11-30 — focus-sheet 261130-1149: no fullscreen, a pen to choose the effect
+
+Ben: „Get rid of the full screen mode; allow to switch between the visual
+effects: where we currently see the reset icon button, we display (always)
+an edit pen icon button. Clicking it opens a context menu where the user can
+choose between the visualisation options. The reset icon button is displayed
+above it. The context (label & radio group) menu replaces the image.“
+
+- **A new version beside the first**, because #108 was live: source builds
+  `/experiments/focus-sheet/261130-1149/`; `261127-1218` stays reachable as a
+  static snapshot of its build (`index.html`, `assets/`, `fonts/` committed
+  under `apps/web/public/experiments/focus-sheet/261127-1218/`, ~1 MB),
+  walked after the change: fullscreen on the press, its effect, no 4xx.
+- **No fullscreen.** The press still stops the step's own Sheet, starts the
+  piece and pushes `?hoeren`; `fullscreen.ts` is gone. The status line that
+  reported the browser's fullscreen went with it (it now only says the run
+  has ended).
+- **The pen** (`Pencil`, dark palette) always stands bottom right, 10 / 11 px
+  in; **the reset** stands above it, `--sp-2` apart (a guess), once the
+  picture was touched, and hides while the menu is open.
+- **The menu replaces the picture**: a panel over the card in the dark
+  palette — everything inside the image is (page 30's annotation) — with the
+  design system's `RadioGroupText`, legend „Wie möchtest du mit dem Bild
+  spielen?“ (my wording), four rows. Anchored at the bottom, next to the pen.
+  A row chooses and closes; the pen or Escape closes without a choice, and
+  the effect under the panel has kept running.
+- **A choice holds for the tab** (`sessionStorage`, as the random draw did);
+  the draw is only where a tab starts. Both versions share the key, so a
+  choice in one tab also sets the other version's effect in that tab.
+- Verified in Chromium at 393 × 852 (dev, and the built `dist/` without
+  `Range`): no fullscreen; pen position; menu legend and rows; choosing
+  switches the iframe and is stored; reset above the pen after a touch,
+  hidden with the menu open; Escape closes the menu first; a reload keeps the
+  choice; no 4xx, no console error. Not on a phone.
+
+### Follow-up, 2026-11-30 — checkmark, a smooth bar, reflect from listen, the card's shape
+
+Ben, on 261130-1149 (same version, not yet merged): the pen becomes a
+checkmark while the menu is open; the bar should move continuously, „aktuell
+sieht es laggy aus“; reflect reachable from listen, overview and focus, as his
+comments on Figma 375:9175 say; and „Das Bild bleibt bis zu Tablet Landscape
+in 16:9, dann wechseln wir auf 9:16“.
+
+- **Checkmark:** `Check` replaces `Pencil` while the menu is open, labelled
+  „Auswahl schließen“.
+- **The bar** followed `timeupdate` (a few times a second, less on iOS) with
+  a 250 ms transition — steps. Now an animation frame reads the element's
+  clock and sets the width directly. Measured: 61 frames in a second, 61
+  distinct widths.
+- **Reflect, per the comments:**
+  - focus, timer running, instruction open → secondary „Bereit zum
+    Reflektieren?“ under the text;
+  - focus, timer done → the instruction toggle becomes an info icon button
+    beside Pause, and a primary „Bereit zum Reflektieren?“ with an arrow
+    takes the right;
+  - overview, timer done → primary reflect, listen button secondary (what
+    `SessionListen` already does; only the label is Ben's);
+  - overview after leaving the focus sheet, timer running → the reflect
+    button secondary and ENABLED. `SessionListen` keeps it disabled until the
+    minimum, and `apps/web/src` is not edited for an experiment, so the
+    experiment's Vite config patches that one button when it LOADS the file
+    (`load`, not `transform`: the app's React plugin is a `pre` transform that
+    compiles the JSX first — the guard caught it). Exact text or the build
+    fails. Measured: the label is in the experiment's bundle and not in the
+    app's.
+  - Label: „Bereit zum Reflektieren?“ — Figma's „Zum“ lower-cased.
+- **The card's shape — an interpretation, check it.** Read as height : width,
+  because „bleibt“ keeps the phone's portrait card: below 1280 px (--bp-xl,
+  „desktop“; --bp-lg 1024 is „tablet landscape / small laptop“) the card
+  fills the height and is at most 9 wide for 16 tall, centred; from 1280 px
+  it is 16:9, as large as fits. The foot takes the card's width. Measured:
+  phone 361×760 (unchanged), tablet portrait 524×932, tablet landscape
+  380×676, 1279 px 398×708, desktop 1440 1408×792. If Ben meant width :
+  height, it is two numbers swapped in `Hoeren.tsx`.
+- Verified in Chromium; `pnpm check` and the full build green. Not on a
+  phone.
+
+### Follow-up, 2026-11-30 — the card's shape follows the window, not a breakpoint
+
+Ben: „When the viewport is higher than wide, display the 9:16 version, and
+when it's wider than high, display 16:9.“ This replaces the 1280 px reading
+of the entry above, which gave a phone held sideways a 169 px sliver.
+
+- **Rule:** `(orientation: landscape)` → 16:9 as large as fits; otherwise
+  (taller, or square — CSS's own definition) the card fills the height and is
+  at most 9:16 wide. Measured on the window, not on the room left for the
+  card; the two differ only for near-square windows.
+- **Ben accepted both consequences:** a tablet held sideways gets the
+  landscape card (992×558 at 1024×768), and a near-square desktop window
+  jumps between the two when dragged across square (1000×1000 → 511×908,
+  1001×1000 → 969×545).
+- Measured: phone 393×852 → 361×760 (unchanged), 852×393 → 535×301, a live
+  rotation there and back; tablet portrait 524×932; desktop 1440×900 →
+  1408×792; a tall 900×1200 window → 623×1108. The foot takes the card's
+  width throughout.
+
+### Follow-up, 2026-11-30 — the X waits for the menu; one row on wide screens
+
+Ben: disable the X while the menu is on the card; on desktop and tablet held
+sideways, the question and „Bereit zum Reflektieren?“ in one row.
+
+- **The X is disabled while the menu is open** — the checkmark is the way
+  out of the menu. Measured: enabled before, disabled with the menu open (a
+  forced click closes nothing), enabled again after.
+- **One row** where the window is landscape AND at least 1024 px (--bp-lg,
+  „tablet landscape“): question left, button right, centred on each other.
+  A phone held sideways is landscape too but stays stacked — Ben named
+  desktop and tablet, and at 852 px the row would squeeze the question.
+  Measured: one row at 1024×768 and 1440×900; stacked at 393×852, 852×393
+  and 768×1024.
+
+### Follow-up, 2026-11-30 — a harp variant, a text variant, and the instruction slides
+
+Ben: a variant for the harp („Timer läuft auch oben, X ist auch oben, aber
+das Instrument ist wie heute auf full width dahinter, Buttons sind unten“)
+and one with text only; then, while that was being built, an animation for
+opening and closing the instruction, „bei dem das hoch bzw. runter fährt“.
+Asked first, answered by Ben: Bodyscan with its instruction large; the harp
+starts on its overview; its „Was sollte ich machen?“ opens the how-to;
+each variant at its own path.
+
+- **Paths** in the same version: `…/261130-1149/` (bild), `…/harfe/`,
+  `…/text/`. One built page, copied into the two folders at build time; the
+  page reads its variant from the path (`variant.ts`).
+- **`Hoeren.tsx` holds three surfaces now**: the picture card (unchanged), a
+  text card, and a stage. The transport, the bar's progress and the
+  instruction come from the page, so the sheet no longer knows a player.
+- **Text (Bodyscan):** the real listen step for a listening exercise; the
+  sheet's card holds the instruction — heading in heading-lg, body in body-lg
+  — in the dark palette, like everything inside the card. No pen, no
+  effect. With nothing to open, the instruction toggle is gone and the
+  secondary „Bereit zum Reflektieren?“ stands in the row while the minimum
+  runs (primary once met) — my adaptation of 375:9175, where it lived inside
+  the open instruction. The minimum is the whole recording, 3:03; the stems
+  are Reflexion's files.
+- **Harp:** the overview draws what the app's play step is — the how-to and
+  the wizard row („Zur Harfe“, `exercise_i18n.play_cta`); this is not the
+  real `SessionPlay`, whose sheet is the thing replaced. „Zur Harfe“
+  unlocks audio in its click, as the app does; the sheet runs the real
+  `InstrumentStage` full width behind, Musie answering, the demo note once.
+  The bar is the instrument clock's share of 2:00 (it starts with the first
+  own note); Pause toggles that clock („Timer starten / anhalten /
+  fortsetzen / neu starten“); 0:00 is the minimum met, latched. Over the
+  strings the X keeps the page's palette and the bar's fill is the primary
+  green — the dark palette and the near-white fill would vanish on the
+  harp's light ground; my choice, not Figma's. The open how-to sits on a
+  surface panel so it does not read across the strings. Reflect on the
+  overview as for listening: secondary once the sheet was open, primary once
+  0:00.
+- **The instruction slides**: grid rows 0fr → 1fr, --motion-duration-slow
+  (340 ms), --motion-ease-standard; it stays in the DOM, `inert` when shut.
+  Its room comes from the card, so the card's edge travels with it.
+  Measured every ~50 ms: 0/760 → 14/746 → 81/679 → … → 150/610 open, and
+  back. The design system's motion tokens drop to 1 ms under
+  prefers-reduced-motion.
+- Verified in Chromium at 393 × 852 on the dev server and on the built pages
+  (all three paths, no 4xx, no console error); `pnpm check` and the full
+  build green. Not on a phone — and the harp is where a phone matters most.
+
+### Follow-up, 2026-11-30 — no surfaces behind the words; a subtler bar; the time left in a pill
+
+Ben: the harp's how-to has no background, the text lies over the
+instrument; the text variant has no dark box, the text shown as it is; in
+both, a subtler bar that still meets WCAG AA; and tapping or hovering the
+bar shows the remaining time in a pill below, „exactly as in the new slider
+component“.
+
+- **No surfaces:** the harp's open how-to lies straight over the strings; the
+  Bodyscan text stands on the page in the page's palette (and the X with it).
+- **The bar off the picture (harp, text):** measured over the sand and green
+  scales — the lightest fill that clears 3:1 (1.4.11) against both its track
+  and the ground is **green-8 on a --surface-sunken track**: 3.10:1 against
+  the track, 3.45:1 against the page, 3.39:1 against the harp's ground
+  (#F1ECE2, sampled under the bar). The track is nearly the ground (1.1:1);
+  the fill carries the meaning. Where the fill's edge crosses a string
+  (sand-7) it is about 2:1 — a pixel wide, left. The picture keeps Figma's
+  colours.
+- **The pill:** the Slider's value pill (label-md, --sp-1 / --sp-2,
+  --surface-sunken, fully round), under the end of the fill and kept inside
+  the bar, 8 px below it; „noch 1:23“ — „noch“ is mine, so a bare time under
+  a progress bar does not read as time played. A mouse shows it while over
+  the bar; a tap shows it for 3 s, a second tap hides it. The hit area is the
+  head's 44 px row. On the picture the pill takes the dark palette, like
+  everything inside the image. The bar's spoken value follows as
+  `aria-valuetext` („noch 1:23“), once a second.
+- Verified in Chromium at 393 × 852, mouse and touch; `pnpm check` green.
+
+### Follow-up, 2026-11-30 — „Gar nicht“, a top-aligned button, the text at full width
+
+Ben (dictated): add „Gar nicht“ to the picture's menu, the last row — then
+the picture cannot be played with; the reflect button top-aligned with the
+instruction text; and the text variant laid out like the harp — content at
+full width, X top right, play bottom left, the way on bottom right — „das
+Layout mit diesem in der Mitte wollen wir nur bei der Bildoption“.
+
+- **„Gar nicht“** is the menu's fifth and last row: no effect page at all, so
+  a drag changes nothing and no reset appears; the pen stays, to choose
+  again. Stored for the tab like the others; never the random draw (24 new
+  tabs: water 4, morph 10, stir 6, marble 4). `?effekt=garnicht` forces it.
+- **Top-aligned:** in the one-row layout (landscape, ≥ 1024 px) the button's
+  top meets the text's (measured 828 / 828 at 1440 × 900). Read as the row
+  layout — stacked, the button is below the text anyway.
+- **Text at full width:** the centred card is the picture's alone now. Text
+  and harp take the whole room: frame 361 / 736 / 1408 px wide at 393 /
+  768 / 1440, X 27 px from the window's right edge, Pause at the left of the
+  foot, „Bereit zum Reflektieren?“ at its right. At 1440 the body runs to
+  ~1200 px a line — long for reading; Ben asked for full width.
+
+### Follow-up, 2026-11-30 — the instruction rises from below the screen
+
+Ben: „Die neue Zeile sollte immer ganz unten aus dem Bildschirm herein
+fahren, im Moment ist noch eine bg-farbene Zeile dazwischen.“
+
+- **Why there was a strip:** the instruction was revealed by a window
+  opening downward from the row, above the view's bottom padding — the text
+  never moved, and the padding stood still under it.
+- **Now:** the bottom room is the foot's own last element, with no
+  background; the instruction grows 0fr → 1fr as before, but its text is not
+  clipped — it hangs from the instruction's top edge, reaching through the
+  bottom room and off the screen, where the view (`overflow: hidden`) cuts
+  it. As the instruction grows, its top edge climbs and the text with it.
+- **Tried first and measured wrong:** minmax(pad, 0fr) → minmax(pad, 1fr)
+  with the text hanging from the clip's bottom — the grid box outgrew its
+  own row mid-animation (instruction 819–852, row 819–835), and the strip
+  came back.
+- **Measured, every frame, Chromium and WebKit alike:** the text's top
+  852 → 822 → 771 → 739 → 720 → 708 → 703 → 702 (852 is the screen's edge),
+  steadily, no bounce; open, the last line ends 32 px above the edge as
+  before; closed, the card is 760 and the row 16 px above the edge as before.
+
 ## Back is one step: the browser's Back inside an exercise (2026-11-30)
 
 Where: `apps/web/src/lib/layers.ts` (new), `routes/Session.tsx`,

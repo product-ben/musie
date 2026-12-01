@@ -24,9 +24,9 @@
  * arrival. A sheet that owned its own open state could not be either.
  */
 import * as React from 'react';
-import { Button, Sheet } from '@musie/design-system';
+import { Button, Sheet, SheetPicture } from '@musie/design-system';
+import { Info } from 'lucide-react';
 import type { LightboxOrigin, SheetPage } from '@musie/design-system';
-import { Image } from '@musie/design-system';
 import { useT } from '../i18n/localeContext';
 import { contentImageUrl } from '../lib/assets';
 import type { Card } from '../lib/content';
@@ -56,34 +56,33 @@ export function CardSheet({ cards, open, onOpenChange, origin, onDone }: CardShe
     if (open) setIndex(0);
   }, [open]);
 
+  /* ── IT OPENS ON THE FIRST CARD, WITH THE WORDS ALREADY UP — Ben,
+     2026-11-30 (second round): „Initialer Zustand ist wie bei #1, aber der
+     Variante mit Expanded Text.“ The words that were the walk's first page
+     are the sheet's instruction now, open when the sheet opens and closed by
+     the toggle in the row, as on the listen sheet. A one-card hand has no
+     walk to explain. */
   const walked = cards.length > 1;
+  const [instructionOpen, setInstructionOpen] = React.useState(true);
+  React.useEffect(() => {
+    if (open) setInstructionOpen(true);
+  }, [open]);
+
   const pages: SheetPage[] = [
-    ...(walked
-      ? [{
-        id: 'lead',
-        content: (
-          <div className="musie-cards__lead">
-            <p>{t('session.cards.lead')}</p>
-          </div>
-        ),
-      } satisfies SheetPage]
-      : []),
     ...cards.map((one) => ({
       id: one.id,
-      /* Full-bleed artwork, so the sheet paints its dark field and the
-         position row takes its white tone. */
+      /* A PICTURE PAGE, so the sheet's frame is a card in the window's shape
+         — taller than wide: the whole height, at most 9:16; wider: 16:9 — and
+         the picture fills it, cropped (Ben, 2026-11-30: „genau wie im
+         Experiment die Bilder entweder in hochkant oder landscape … je nach
+         Viewport-Größe“). That overturns „never `cover`“ for this walk, and
+         is logged in apps/web/OPEN-QUESTIONS.md. */
       media: true,
       content: (
-        <div className="musie-cards__media">
-          <Image
-            className="musie-cards__art"
-            src={contentImageUrl(one.imageUrl ?? '')}
-            alt={one.imageAlt ?? t('session.cards.fallbackAlt', { code: one.code })}
-            width={1200}
-            height={849}
-            decoding="async"
-          />
-        </div>
+        <SheetPicture
+          src={contentImageUrl(one.imageUrl ?? '')}
+          alt={one.imageAlt ?? t('session.cards.fallbackAlt', { code: one.code })}
+        />
       ),
     } satisfies SheetPage)),
   ];
@@ -105,23 +104,26 @@ export function CardSheet({ cards, open, onOpenChange, origin, onDone }: CardShe
       nextLabel={t('session.cards.next')}
       previousLabel={t('session.cards.previous')}
       pages={pages}
-      /* THE FOOT, PER PAGE — a way in on the instruction, nothing in the
-         middle while the chevrons carry the walk, and a way on at the end.
-         The sheet does not decide this: what a flow offers besides moving
-         between pages is the flow's own business. */
-      foot={(() => {
-        if (walked && index === 0) {
-          return (
-            <Button onClick={() => setIndex(1)}>
-              {t('session.cards.first')}
-            </Button>
-          );
-        }
-        if (index === last) {
-          return <Button onClick={onDone}>{t('common.continue')}</Button>;
-        }
-        return undefined;
-      })()}
+      lead={walked ? (
+        <Button
+          variant="ghost"
+          size="min"
+          wrap
+          leadingIcon={Info}
+          aria-expanded={instructionOpen}
+          onClick={() => setInstructionOpen((shown) => !shown)}
+        >
+          {instructionOpen ? t('session.focus.instructionHide') : t('session.focus.instructionShow')}
+        </Button>
+      ) : undefined}
+      instruction={walked ? {
+        open: instructionOpen,
+        text: <p className="musie-cards__lead">{t('session.cards.lead')}</p>,
+      } : undefined}
+      /* THE FOOT: the chevrons carry the walk from the first card, and the
+         way on joins them on the last (Ben, 2026-11-30: „beim letzten kommt
+         das Weiter“). */
+      foot={index === last ? <Button onClick={onDone}>{t('common.continue')}</Button> : undefined}
     />
   );
 }

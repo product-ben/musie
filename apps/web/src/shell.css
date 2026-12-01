@@ -2379,358 +2379,75 @@
 }
 
 
-/* ═══ THE LISTENING VIEW ════════════════════════════════════════════════════
-   What the step's full-screen sheet holds, from the top: the exercise's own
-   words, the minimum time, and the two controls.
+/* ═══ THE FOCUS SHEET'S CONTENTS — 2026-11-30 ══════════════════════════════
+   What the listen and play steps put INTO the design system's `Sheet`: the
+   words, the picture's effect and its menu, and the two controls a listening
+   exercise keeps. The frame, the head, the row and the sliding instruction
+   are the Sheet's (musy-components.css §25); the picture's effect, its pen
+   and its menu are `PicturePlay`'s (§25c) since 2026-12-01. A permitted L14
+   pattern: every declaration resolves to a Layer 1 token, a keyword or
+   arithmetic over one (L14.1), and the classes are `musie-` (L14.2). */
 
-   ── THE COLUMN IS GONE, AND SO IS THE ARGUMENT FOR IT — 2026-10-14 ──────
-   `.musie-immersive` was a three-child flex column with `margin-block: auto`
-   on the middle one, written as a permitted L14 pattern with a note saying a
-   second screen wanting it would be a component request. The card walk was
-   that second screen, and `Sheet` is the component: it owns the header row,
-   the middle, the foot and the frame, so the header and the way on sit in the
-   same place in both sheets — which is what Ben asked for and what no amount
-   of care in two separate screens can actually promise.
-
-   WHAT IS LEFT HERE is the MIDDLE row's own arrangement — the card beside the
-   clock — plus the typography of the step's own parts, which were always the
-   screen's. Every declaration resolves to a Layer 1 token or to a keyword
-   (L14.1); the classes are `musie-` (L14.2).
-
-   The auto-margin paragraph that used to be here described a box this file no
-   longer draws; the slack is the sheet's middle row now, and `minmax(0, 1fr)`
-   in `musy-components.css` is where it is taken.                           */
-.musie-immersive__body {
+/* ── THE WORDS BEHIND „WAS SOLLTE ICH MACHEN?“ ───────────────────────────
+   In the sliding instruction, over the page — the experiment's heading-md
+   for the headline, the question under it. No bottom margin: the
+   instruction's own padding is the room. */
+.musie-focus__words {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: var(--space-gap-stack);
+  gap: var(--space-gap-related);
 }
 
-/* The step's copy carries its own bottom margin wherever it is followed by
-   whatever a step draws. In here the column's gap is the spacing and the two
-   would add up — the same line `.musie-listen__lead` needs for the same
-   reason. */
-.musie-immersive__lead > .musie-md {
-  margin-block-end: 0;
-  /* ── THE CONTAINER'S CAP IS LIFTED, OR THE HEADING'S NEVER BINDS ───────
-     `.musie-md` caps itself at `--measure-body`, which is 62ch AT BODY SIZE —
-     measured 698px at 1280px wide, against the heading's own 50ch cap of
-     818px. The narrower of the two wins and it was always the parent, so
-     raising the heading alone moved nothing at all.
-
-     Safe here and nowhere else: this lead holds the heading and nothing else
-     since the subline was dropped, so there is no body copy left inside it for
-     a reading measure to protect. The heading carries its own cap below. */
-  max-inline-size: none;
-}
-
-/* ═══ THE ROTATING QUESTION ════════════════════════════════════════════════
-   Three app patterns, permitted under §L14 because the system has no component
-   for any of them, and every declaration below resolves to a Layer 1 token or
-   arithmetic over one (L14.1). Prefixed `musie-`, never `musy-` (L14.2).
-
-   §L14.3 SAYS A PATTERN THAT RECURS IS A COMPONENT REQUEST, and one of these
-   is on its way to being one: a heading with a control beside it. The system
-   has that shape once, as `ContentBox`'s `musy-box__headrow`, and only for
-   dismissal. There is ONE call site here — D4 keeps the `?` off the reflect
-   step — so it stays a pattern for now, and it is logged in OPEN-QUESTIONS.md
-   so the request exists the moment a second one appears.
-   ═════════════════════════════════════════════════════════════════════════ */
-
-/* ── THE HELPER ──────────────────────────────────────────────────────────
-   `body-sm`, set off from the question by `--space-gap-related`. Four sizes in
-   two days; this is where it landed, and the two moves that got here are the
-   ones worth keeping:
-
-     · body-lg proved the VOICE, not the scale. The token carries
-       `--font-text`, so dropping out of `heading-md` swapped Onest for
-       Literata — and that is what stopped the help reading as a second
-       question. The serif survives this change; only the step moves.
-     · the gap was the other half. At `margin: 0` the help sat hard against
-       the question and the two read as one wrapped sentence, which is the
-       failure a smaller step makes worse rather than better.
-
-   SO IT IS THE CAPTION'S TOKEN SET EXACTLY — `--type-body-sm-*` in
-   `--on-surface-muted`, the same as `.musie-immersive__caption` under the
-   countdown. That is the point rather than a coincidence: the sheet has two
-   quiet lines and they should be the same quiet.
-
-   L8 lists "captions, helper lines, counts, timestamps" at `body-sm`, so this
-   is the step the layer always prescribed. The route here went through
-   body-lg and heading-md because the question was whether this is a helper
-   line at all; having been read at three sizes, it is.
-
-   `--space-gap-related` is Layer 1's own name for atoms that belong together —
-   "label+field, title+subtitle" — which is what a question and its help are.
-
-   `--measure-body`, because this is body copy and 62ch is what a reading
-   measure is for.                                                           */
-.musie-question__helper {
+.musie-focus__words > .musie-md {
   margin: 0;
-  margin-block-start: var(--space-gap-related);
-  max-inline-size: var(--measure-body);
-  text-wrap: var(--text-wrap-body);
-  color: var(--on-surface-muted);
-  font-family: var(--type-body-sm-family);
-  font-size: var(--type-body-sm-size);
-  font-weight: var(--type-body-sm-weight);
-  line-height: var(--type-body-sm-line);
-  letter-spacing: var(--type-body-sm-tracking);
 }
 
-/* ── THIS HEADING IS NOT A STEP HEADLINE ANY MORE ─────────────────────────
-   `.musie-md h2` is typeset for the thing it almost always is: a short title
-   above a step. Two Layer 1 defaults do that work, and on this sheet both of
-   them are wrong for the shape the copy now has.
-
-   `--measure-heading` IS 26ch, AND THAT IS THE HARD CAP. Measured: "What
-   picture forms in your" is exactly 26 characters, which is why the merged
-   sentence pair came apart into four short lines with two thirds of a 1280px
-   window empty beside it. A title wants a narrow measure so it lands as one
-   thought; this is a question AND an instruction run together, and it wants a
-   reading measure.
-
-   `--text-wrap-heading` IS `balance`, which is the other half and the less
-   obvious one. Balance does not fill lines — it EVENS them, so even inside a
-   wider cap it would keep handing back four tidy short lines rather than three
-   full ones. `--text-wrap-body` is `pretty`: fill each line, and only lift the
-   last word down if the line would otherwise be left orphaned.
-
-   50ch IS BEN'S NUMBER, 2026-10-07, and it is written out rather than taken
-   from a token because Layer 1 has only two measures — 26ch for a heading and
-   62ch for body copy — and this is deliberately neither. The app already sets
-   one raw `ch` measure for the same kind of reason (`.musie-listen__warn`).
-   Logged in OPEN-QUESTIONS.md: a THIRD measure in the app is a token request,
-   not a third literal.
-
-   Scoped to the sheet. The stage's headline is still one short sentence and is
-   still a step headline, so it keeps both defaults.                         */
-.musie-immersive__lead .musie-md h2 {
-  /* THE 50ch LITERAL IS GONE — it became `--measure-heading` on 2026-10-09.
-     This rule asked for it first, and the note above is the argument that was
-     eventually applied to every heading rather than to this one sheet. What is
-     left is the other half, which is NOT the default: `balance` evens lines
-     instead of filling them, so a question-and-instruction run together wants
-     the body's `pretty` even now the cap is wide enough. */
-  text-wrap: var(--text-wrap-body);
-}
-
-/* ── THE HEADING STEPS AROUND THE CLOSE CONTROL ───────────────────────────
-   The X is absolutely positioned in the sheet's top-trailing corner and the
-   heading now runs to 50ch, so the two met: the first line ran under the
-   glyph.
-
-   A FLOAT, NOT A PADDING, and that is the whole of why this is three lines
-   instead of one. `padding-inline-end` on the heading would shorten EVERY
-   line by the control's width, including the ones nowhere near it — which
-   undoes the thing this heading was just widened for. A float is a notch: the
-   lines beside the control wrap short, and every line below it runs the full
-   measure.
-
-   AND THE CONTROL STAYS IN THE HEADING'S FIRST ROW, which is the other half of
-   the brief. Clearing it vertically instead — starting the heading below the
-   X — would have been one declaration, and it would have put a 60px hole above
-   a sheet that is already inset from the window.
-
-   THE SIZE IS THE COMPONENT'S, through `--musy-lightbox-close-reserve-*`: how
-   far its close control reaches past the content's own inset, published by the
-   Lightbox because the Lightbox is what declares the control's width, margin
-   and inset. This screen knows only that something occupies that corner. Two
-   properties because only the inline one carries a gap — there is nothing
-   beside the control vertically. The fallback is 0, so a sheet with no close
-   control loses nothing.
-
-   `inline-end` rather than `right`, like every other logical property here, so
-   the notch mirrors in RTL without a second rule. On the h2 itself and not on
-   `.musie-md`, which is a flex container — a float inside one is ignored, and
-   a float that is ignored is a silent return of the bug.                    */
-.musie-immersive__lead .musie-md h2::before {
-  content: '';
-  float: inline-end;
-  inline-size: var(--musy-lightbox-close-reserve-inline, 0);
-  block-size: var(--musy-lightbox-close-reserve-block, 0);
-}
-
-/* ── THE MINIMUM, AS THE LARGEST THING ON THE SHEET ───────────────────────
-   LEFT-ALIGNED, with the instruction above it and the buttons below it, and
-   that is this step's house style rather than an oversight: the Störer and the
-   details view are both top-left for the reason written in their own block —
-   centred, a sentence floats in the middle of nothing with its controls adrift.
-   A centred figure on a left-aligned sheet would be the one element not on the
-   column everything else is on.
-
-   VERTICALLY centred, though, which is what the auto margin is. The figure
-   belongs in the middle of the screen; it does not belong in the middle of the
-   measure.                                                                  */
-.musie-immersive__clock {
-  margin-block: auto;
+/* ── WORDS INSTEAD OF A PICTURE ───────────────────────────────────────────
+   Every listening exercise, and a card held in the hand: the step's words in
+   large type in the frame (the experiment's „text“ variant, Bodyscan), and
+   „direkt unter dem Text“ the two controls it keeps. Straight on the page —
+   no box (Ben, 2026-11-30). */
+.musie-focus__text {
   display: flex;
   flex-direction: column;
-  gap: var(--space-gap-inline);
+  align-items: flex-start;
+  gap: var(--sp-4);
 }
 
-/* ── THE FIGURE AND THE CONTROL THAT MOVES IT, IN ONE ROW ─────────────────
-   The transport sat at the foot of the sheet with the way on, which put the
-   thing that pauses the track two blocks away from the thing counting it.
-
-   `center`, not `baseline`. Baseline reads better under a fixed heading size
-   and this one is not fixed: `--type-display-xl-size` clamps 40px → 64px
-   across the breakpoints, so a baseline-aligned 36px control would sit at a
-   different height on a phone than on a laptop. Centred, it tracks the figure
-   whatever the clamp resolves to.
-
-   `fit-content` on the inline axis so the row is as wide as its two children
-   and the control sits beside the figure rather than being pushed out by a
-   stretched row — the column it is in is `align-items: stretch`.
-
-   THE GAP IS SMALLER THAN IT LOOKS. `.musy-btn--min` bakes in `margin: 8px`
-   of its own (the system calls it the rung's spacing exception), so
-   `--space-gap-inline` here lands ~8px wider than the token says. Left as the
-   token rather than hand-corrected: the correction would be a number this
-   screen invented, and L14.1 wants every declaration to resolve to a Layer 1
-   token or to arithmetic over one.                                          */
-.musie-immersive__meter {
-  display: flex;
-  align-items: center;
-  gap: var(--space-gap-inline);
-  inline-size: fit-content;
-}
-
-/* `display-xl`, which is the largest step Layer 1 has and clamps 40px → 64px
-   across the breakpoints — a countdown somebody reads from arm's length with
-   their eyes half closed.
-
-   `tabular-nums` IS LOAD-BEARING AND NOT POLISH. Proportional digits change
-   width as they tick, so `01:11` to `01:10` shifts every glyph after the one
-   that changed and the whole figure jitters once a second for ninety seconds.
-   The same line `.musie-graph__axis` needs for the same reason. */
-.musie-immersive__time {
+.musie-focus__text > .musie-md {
   margin: 0;
-  transition: color var(--motion-toggle);
-  font-family: var(--type-display-xl-family);
-  font-size: var(--type-display-xl-size);
-  font-weight: var(--type-display-xl-weight);
-  line-height: var(--type-display-xl-line);
-  letter-spacing: var(--type-display-xl-tracking);
-  font-variant-numeric: tabular-nums;
-  color: var(--on-surface);
+  gap: var(--sp-4);
+  font-family: var(--type-body-lg-family);
+  font-size: var(--type-body-lg-size);
+  font-weight: var(--type-body-lg-weight);
+  line-height: var(--type-body-lg-line);
+  letter-spacing: var(--type-body-lg-tracking);
 }
 
-/* ── AND IT GOES QUIET AT 00:00 ───────────────────────────────────────────
-   The figure has finished its job. Left at full contrast it keeps the eye on a
-   number that has stopped meaning anything, next to a sentence that now
-   carries everything worth reading — so it steps back to the same muted tone
-   the caption uses and the sentence becomes the loudest thing on the screen.
-
-   MUTED RATHER THAN REMOVED, so the column does not reflow under a reader
-   mid-sentence, and so what it says reads as a RESULT (you did this) rather
-   than vanishing as if it had never been asked for.
-
-   Transitioned, because the moment it happens is the moment the gate opens and
-   the way on lights up — three things changing in one frame with no motion
-   between them reads as a glitch. `--motion-toggle` is Layer 1's own word for
-   a state change on a control, and reduced motion flattens it to 1ms. */
-.musie-immersive__time[data-done] {
-  color: var(--on-surface-muted);
+.musie-focus__text > .musie-md h2 {
+  font-family: var(--type-heading-lg-family);
+  font-size: var(--type-heading-lg-size);
+  font-weight: var(--type-heading-lg-weight);
+  line-height: var(--type-heading-lg-line);
+  letter-spacing: var(--type-heading-lg-tracking);
 }
 
-/* The caption carries the meaning the figure cannot — that the number is a
-   floor and not a length. Muted and small, because it is read once and the
-   figure is read throughout.
-
-   ONCE THE MINIMUM IS DONE it is two sentences rather than a label, and it is
-   the thing being read — so it takes the reading measure instead of the
-   heading's, which would break "Mach noch 01:42 weiter, wenn du magst" across
-   four short lines. */
-.musie-immersive__caption {
-  margin: 0;
-  max-inline-size: var(--measure-body);
-  text-wrap: var(--text-wrap-body);
-  font-family: var(--type-body-sm-family);
-  font-size: var(--type-body-sm-size);
-  line-height: var(--type-body-sm-line);
-  color: var(--on-surface-muted);
-}
-
-/* ── THE LADDER, UNDER THE QUESTION ──────────────────────────────────────
-   *Hilf mir bitte*, and whatever it becomes, below the text it is about —
-   Ben, 2026-10-12. It spent a day in the action row beside the way on; a
-   control that acts on the question belongs under the question, not in the
-   row that leaves the step.
-
-   `--space-gap-stack` OF SEPARATION, AND THERE IS NO MARGIN FOR IT — Ben,
-   2026-10-12, moving it closer to the text. `.musie-immersive` is a column
-   with exactly that gap between its children, so the separation the ladder
-   wants is already the one it has, and the honest way to write it is to
-   declare nothing.
-
-   It was `calc(var(--space-inset-card) - var(--space-gap-stack))` — 24px
-   asked for, 16px already there, 8px added — which is the arithmetic
-   `.musie-listen__infographic` still needs for the same reason. That
-   subtraction is now `--sp-4 - --sp-4`, so the rule it belonged to is gone
-   rather than written as a zero: a `margin-block-start: 0` here would be a
-   declaration that exists to say nothing, and the next reader would look for
-   what it was overriding.
-
-   A ROW THAT WRAPS, because the dead end puts two controls here: the disabled
-   line that explains the state and *Fragen zurücksetzen* beside it (D16). At
-   320px with German labels they take two lines, which is the honest
-   degradation — both are `min`-sized outlines and neither is what the screen
-   is for.
-
-   ── PULLED 8px LEADING, WHICH LINES UP THE BOX AND NOT THE LABEL ────────
-   Ben's number, from the screen, 2026-10-12. It was 24px first, which put the
-   button's LABEL on the text's left edge; 16px back from there puts its BOX
-   there instead — measured, the question's text at 32 and the pill's border at
-   32, with the label falling where the pill's own padding puts it.
-
-   Both are defensible and this is the one that was chosen by eye. Worth
-   knowing which it is, because the two drift apart the moment the rung is
-   re-padded: box alignment is stable under that, label alignment is not.
-
-   NOT DERIVED FROM THE BUTTON'S OWN GEOMETRY. 8px is `.musy-btn--min`'s own
-   margin, and cancelling it is exactly what this does — but a screen that
-   wrote `calc(var(--sp-2) * -1)` BECAUSE that is the rung's margin would be
-   reaching into a component's internals, which L7 and rule 1's opening forbid.
-   It is one Layer 1 step, chosen on the screen.
-
-   ── THE FOCUS RING IS WHAT STILL NEEDS THE GUTTER ───────────────────────
-   The box no longer leaves the content edge, so the pull itself is safe by
-   construction. The RING is not: `--focus-ring-clearance` is 5px, so it
-   reaches 27 — three pixels inside a content edge at 32. Before
-   `.musy-lightbox__body` took the sheet's inline inset onto itself, the
-   scrollport clipped exactly there and the ring would have been cut on every
-   keyboard focus. That fix is load-bearing for this rule even though this rule
-   no longer overflows.
-   The gutter is --space-inset-sheet, 32px. A larger pull has to be measured
-   again, not assumed.                                                       */
-.musie-question__swap {
+/* Skip the intro, mute the sounds: side by side under the words (Ben,
+   2026-11-30, second round: „direkt neben Klänge stumm schalten“). The two
+   need about 420 px together; a phone's column is narrower, so there they
+   wrap, a related step apart, and read as one pair. */
+.musie-focus__controls {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-gap-related);
-  margin-inline-start: calc(var(--sp-2) * -1);
+  align-items: center;
+  column-gap: var(--space-gap-stack);
+  row-gap: var(--space-gap-related);
+  margin-block-start: var(--sp-2);
 }
 
-/* ── THE FOOT IS A `ButtonGroup` NOW — 2026-10-12 ────────────────────────
-   `.musie-immersive__actions` is gone, and with it a hand-written flex row,
-   its wrap, its `justify-content` and the media query that had just been
-   added beside it. The system has a component for the actions a step ends
-   with, and the one thing it could not do — stay TRAILING once it stacks,
-   rather than becoming two full-width rows — went INTO the component as
-   `stacked="hug"` instead of staying here as a second copy (rule 1, L14.3).
-
-   What the old block argued is still true and now lives in `ButtonGroup`:
-   `justify-content` and not `Button.align`, because the two sound alike
-   and are not — `align` moves the LABEL inside the control and leaves the box
-   where it is. Where the box sits in a row was this screen's business under
-   L14; it is the component's now, which is the better home for it.
-
-   THE GAP WENT THE SAME WAY, from the other branch and on the same day: the
-   mute switch beside the way on wanted `--space-gap-stack` between them, and
-   that is `relation="molecule"` rather than a rule here, for the reason this
-   block already gives. The wrapper also shrank the group to its widest child,
-   which is why its own media query existed at all.                          */
+.musie-focus__controls > .musy-btn {
+  margin-inline-start: calc(var(--sp-2) * -1);
+}
 
 
 /* ═══ DISCOVERED MUSIC ══════════════════════════════════════════════════════
@@ -3064,120 +2781,10 @@
   outline-offset: calc(var(--focus-ring-offset) * -1);
 }
 
-/* ── THE SHEET, AS THE EXPERIMENTS LAID IT OUT — round 2, 2026-11-09 ───────
-   The instrument is the sheet's `stage`, under everything. Over it: the
-   headline at the top left, the clock at the bottom left, „Weiter zum
-   Reflektieren“ at the bottom right — the harp 1443's page, measured with
-   Playwright and written into docs/plans/instruments-exercises.md (R0). The
-   marimba keeps its own experiment's: one line at the top, a one-row clock. */
-.musie-play__head {
-  display: grid;
-  justify-items: start;
-}
-
-.musie-play__headline {
-  margin: 0;
-  max-inline-size: var(--measure-heading);
-  color: var(--on-surface);
-  font-family: var(--type-heading-md-family);
-  font-size: var(--type-heading-md-size);
-  font-weight: var(--type-heading-md-weight);
-  line-height: var(--type-heading-md-line);
-  letter-spacing: var(--type-heading-md-tracking);
-  text-wrap: var(--text-wrap-heading);
-  hyphens: var(--text-hyphens-heading);
-}
-
-/* The marimba: headline and note on one line, the note always there even when
-   empty, so the bars do not move when it changes (its experiment, v2). */
-.musie-play__head[data-compact] {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-gap-stack);
-  min-inline-size: 0;
-}
-
-.musie-play__head[data-compact] .musie-play__headline {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-/* `inline-size: 0` with `flex-grow`: the line takes the room left and never
-   asks for more. Without it a long note, kept on one line, widened the
-   sheet's grid column past the screen (measured at 852px: 795 of 788). */
-.musie-play__note {
-  flex: 1 1 0;
-  inline-size: 0;
-  min-inline-size: 0;
-  min-block-size: calc(1em * var(--type-body-sm-line));
-  margin: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-family: var(--type-body-sm-family);
-  font-size: var(--type-body-sm-size);
-  line-height: var(--type-body-sm-line);
-  color: var(--on-surface-muted);
-}
-
-/* The harp's foot: the clock at the leading edge, the button at the trailing
-   edge, side by side where both fit — and where they do not, the button drops
-   below with the clock above it (the harp's `placeFoot`). */
-/* THE CLOCK ON THE BOTTOM EDGE, WEITER ALWAYS UNDER IT (Ben, 2026-11-09).
-   Until a pause or 0:00 the button's row is shut and the clock stands on the
-   edge; then the row opens and pushes the clock up. The edge is the sheet's,
-   a fixed box the size of what the browser shows — on a phone it ends above
-   a bottom address bar, never under it. The instruments lay out between the
-   head and this foot, so they give way as the row opens. */
-.musie-play__foot {
-  display: flex;
-  flex-direction: column;
-  inline-size: 100%;
-}
-
-.musie-play__clock {
-  min-inline-size: 0;
-}
-
-/* The row opens from nothing: `0fr` to `1fr` is a transition to the
-   button's own height, which `height: auto` cannot be. */
-.musie-play__done {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows var(--motion-sheet-slide);
-}
-
-/* What the opening row clips. It reaches `--focus-ring-clearance` past the
-   foot at the sides, so the clip never cuts the button's focus ring. */
-.musie-play__done-clip {
-  min-block-size: 0;
-  overflow: hidden;
-  margin-inline: calc(var(--focus-ring-clearance) * -1);
-}
-
-/* The gap above the button is inside the clip, so it opens with the row;
-   the padding below and at the sides is the focus ring's room. */
-.musie-play__done-row {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--space-gap-stack) var(--focus-ring-clearance) var(--focus-ring-clearance);
-  transition: opacity var(--motion-sheet-slide), translate var(--motion-sheet-slide);
-}
-
-/* Shut, and hidden so it is neither read nor reached; on shutting, hidden
-   only once the row has closed. `inert` on the element keeps it out of the
-   tab order meanwhile. */
-.musie-play__done[data-waiting] {
-  grid-template-rows: 0fr;
-  visibility: hidden;
-  transition: grid-template-rows var(--motion-exit), visibility 0s linear var(--motion-duration-fast);
-}
-
-.musie-play__done[data-waiting] .musie-play__done-row {
-  opacity: 0;
-  translate: 0 var(--motion-travel-md);
-  transition: opacity var(--motion-exit), translate var(--motion-exit);
-}
+/* ── THE SHEET ────────────────────────────────────────────────────────────
+   The focus sheet since 2026-11-30 (Sheet's `stage`, `progress`, `lead` and
+   `instruction`): the headline, the clock and the done row that lived here
+   are the Sheet's head and row now, and this file keeps none of them. */
 
 /* ── THE HAND ─────────────────────────────────────────────────────────────
    GONE FROM HERE — 2026-10-14. `.musie-cardgrid` was an L14 pattern with the
@@ -3198,141 +2805,38 @@
 
    The picture itself needs no declaration for it — `Image` fills its container
    by default, which is the whole of that component. */
+/* ── IN THE SHAPE OF THE ROOM IT HAS — 2026-11-30 (second round) ─────────
+   The figure is the room: from where it starts (`useViewportFill`'s
+   --musy-fill-offset) down to the bottom of the window, less the step's row
+   of actions and the panel's foot — a target and a section, which is what
+   that row measures. Never less than two of the largest spacing steps, so a
+   short landscape phone still shows a card.
+
+   What goes IN the room is the design system's `PictureCard` (§25d, since
+   2026-12-01), which asks the room which way round it is — the focus
+   sheet's rule: taller than wide, the whole height at most 9:16; wider than
+   tall, 16:9. This class only says how much of the screen the room is. */
 .musie-cardshow {
   margin-block: var(--space-gap-group) 0;
   margin-inline: 0;
+  block-size: max(
+    calc(var(--sp-10) * 2),
+    calc(var(--viewport-block) - var(--musy-fill-offset, var(--chrome-block)) - var(--target-primary) - var(--space-section) - var(--space-gap-group))
+  );
 }
 
-.musie-cardshow__art {
-  border-radius: var(--radius-md);
-}
-
-/* ── WHAT A SHEET PAGE HOLDS ──────────────────────────────────────────────
-   The sheet gives a page the whole surface and centres its content; these two
-   say what goes in it. The picture is `contain` rather than `cover`: a card is
-   a composition, and cropping one to fill a phone's portrait aspect would cut
-   off the half the exercise asks you to look at.                            */
+/* ── THE CARD WALK'S WORDS ────────────────────────────────────────────────
+   The sheet's instruction since 2026-11-30 (second round), under the card:
+   the listen sheet's heading step, so the two sheets read alike. The pictures
+   need no rule here — `SheetPicture` fills the card. */
 .musie-cards__lead {
-  padding-inline: var(--space-inset-sheet);
-  /* Clear of the dots rail, which the sheet pins to the inline start. */
-  padding-inline-start: calc(var(--space-inset-sheet) * 2 + var(--target-min));
-  max-inline-size: var(--measure-body);
-  font: var(--type-heading-md-font, inherit);
-  font-size: var(--type-heading-md-size);
-  line-height: var(--type-heading-md-line);
-}
-
-.musie-cards__lead p {
   margin: 0;
-}
-
-/* The card, centred on the page. THE DARK FIELD IS NOT HERE ANY MORE — it is
-   `.musy-sheet__field`, which reaches past Lightbox's insets to the viewport
-   edge, so the gutter is part of the same surface instead of a sand frame
-   around a dark one (Ben, 2026-10-14). A page that painted its own background
-   could never do that: it is inset by the sheet it sits in. */
-.musie-cards__media {
-  display: grid;
-  /* `minmax(0, 1fr)` ON BOTH AXES, and it is load-bearing rather than tidy.
-     A grid item's `min-block-size` defaults to `auto`, which means "never
-     smaller than my content" — so the picture below kept its natural height,
-     outgrew the page and was clipped at full width, which is `cover` arrived
-     at by accident. The same trap `.musy-lightbox__body` documents on the
-     other axis, and the same fix. */
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  place-items: center;
-  inline-size: 100%;
-  block-size: 100%;
-  min-block-size: 0;
-}
-
-/* CONSTRAINED, NOT FITTED. `object-fit: contain` on a box sized `100% / 100%`
-   looked right and was not: the percentage block size did not resolve against
-   the page, the height fell back to the picture's own, and the card was
-   clipped top and bottom at full width — which is `cover` by accident, and
-   `cover` is the one thing this flow cannot do, because the composition IS the
-   exercise. Two maxima and auto sizing cannot overflow whatever the page
-   turns out to be. */
-.musie-cards__art {
-  max-inline-size: 100%;
-  max-block-size: 100%;
-  inline-size: auto;
-  block-size: auto;
-  /* See the grid above: without these the maxima never bind. */
-  min-inline-size: 0;
-  min-block-size: 0;
-}
-
-/* ── THE CARD ON THE FOCUS SHEET ──────────────────────────────────────────
-   The fourth child of `.musie-immersive`, between the question and the clock.
-   It takes the slack the clock's auto margin used to take alone, so on a short
-   screen the picture yields before the countdown does — the countdown is the
-   thing that must stay legible.                                             */
-/* ── THE CARD ON THE FOCUS SHEET ──────────────────────────────────────────
-   The fill rule and the cap are `Image`'s now; what is left here is where it
-   sits and how tall it may get.
-
-   ── THE HEADLINE IS ITS ANCHOR, AT EVERY WIDTH — Ben, 2026-10-14 ────────
-   `margin-inline: auto` centred it, and the desktop grid then overrode that
-   with `justify-self: start` — so the picture was left-aligned on a wide
-   window and centred on every other, which is the one thing a picture under a
-   left-aligned headline must not do. The auto margin is gone; `align-self`
-   keeps it at the leading edge in the column too, where a flex item would
-   otherwise stretch.
-
-   THE BLOCK CAP STAYS, bounded by the viewport rather than by the picture's
-   own ratio: on a landscape phone the sheet is 390px tall and an unbounded
-   picture would push the clock off the bottom.
-
-   ── AND THE WIDTH YIELDS WITH IT — Ben, 2026-11-19 ───────────────────────
-   „es wird gedrückt … es sollten immer die originalen dimensions behalten
-   werden“. The comment here used to promise that the ratio holds. It did not:
-   `Image` fills its container's width, so where the cap bit, the box kept
-   its full width, lost height, and the card was squashed (2.6:1 on a
-   728px-wide window). Now the width is the smaller of the container's and
-   what the cap allows at the card's own proportions, 1200 × 849 (the size
-   `SessionListen` passes, and the deck's), so the picture shrinks as a whole.
-   `aspect-ratio: auto …` lets the loaded file's own ratio win if a card is
-   ever drawn at another one. */
-.musie-immersive__card {
-  --musie-card-cap: calc(var(--viewport-block) * 0.4);
-  align-self: start;
-  inline-size: min(100%, calc(var(--musie-card-cap) * 1200 / 849));
-  aspect-ratio: auto 1200 / 849;
-  max-block-size: var(--musie-card-cap);
-  border-radius: var(--radius-md);
-}
-
-/* ── THE DESKTOP TWO-COLUMN ROW — Ben, 2026-10-14 ─────────────────────────
-   The picture on the leading side and the countdown beside it, once there is
-   width for both. Below that width it is the column above, which is the phone
-   the exercise is actually done on.
-
-   TWO CHILDREN, SO TWO COLUMNS, and that is all this rule has to say now. It
-   used to live on the whole sheet and had to defend itself against five
-   siblings — the question, the help row and the action row kept being
-   auto-placed into corners. Those three belong to the sheet's header and foot
-   rows since the step moved onto `Sheet`, so what is left in this box is
-   exactly the pair the wireframe draws side by side.
-
-   `:has(.musie-immersive__card)` GUARDS IT, so a paper run and every listening
-   exercise keep the plain column: no card, no grid.                         */
-@media (min-width: 60rem) {
-  .musie-immersive__body:has(.musie-immersive__card) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    /* Both halves centred against each other, so the countdown reads as the
-       other half of a pair rather than as a caption under the picture. */
-    align-items: center;
-    column-gap: var(--space-gap-group);
-  }
-
-  .musie-immersive__body:has(.musie-immersive__card) .musie-immersive__card {
-    /* A little taller where the row is half the width. The leading edge, the
-       width that follows the cap and the ratio are the base rule's. */
-    --musie-card-cap: calc(var(--viewport-block) * 0.5);
-  }
+  max-inline-size: var(--measure-body);
+  font-family: var(--type-heading-md-family);
+  font-size: var(--type-heading-md-size);
+  font-weight: var(--type-heading-md-weight);
+  line-height: var(--type-heading-md-line);
+  letter-spacing: var(--type-heading-md-tracking);
 }
 
 /* ═══ THE SMALL PRINT ═══════════════════════════════════════════════════════

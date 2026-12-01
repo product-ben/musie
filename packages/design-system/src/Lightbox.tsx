@@ -135,6 +135,13 @@ export interface LightboxProps {
    */
   mandatory?: boolean;
   /**
+   * THE CALLER DRAWS ITS OWN CLOSE CONTROL — Sheet does, since 2026-11-30, in
+   * its head row beside the progress bar, where it moves with the card it
+   * sits on. Escape and `onOpenChange` are untouched; only this component's
+   * corner X is left out. Not `mandatory`: the sheet can still be closed.
+   */
+  hideClose?: boolean;
+  /**
    * THE FRAME, AND THERE ARE TWO OF THEM.
    *
    *   `panel` — the default, and everything this component was: a Content
@@ -184,7 +191,7 @@ export interface LightboxProps {
 
 export function Lightbox({
   trigger, title, titleHidden = false, description, children,
-  open, onOpenChange, finalFocus, closeLabel, mandatory = false,
+  open, onOpenChange, finalFocus, closeLabel, mandatory = false, hideClose = false,
   surface = 'panel', origin = null, className,
 }: LightboxProps) {
   const t = useMusyText();
@@ -261,7 +268,7 @@ export function Lightbox({
                 same decision said twice: what names the dialog and what closes
                 it are both always on screen. */}
             <div className="musy-lightbox__body">{children}</div>
-            {!mandatory && (
+            {!mandatory && !hideClose && (
               <Dialog.Close className="musy-lightbox__close" aria-label={closeLabel ?? t.close}>
                 <Icon glyph={X} size="md" />
               </Dialog.Close>
