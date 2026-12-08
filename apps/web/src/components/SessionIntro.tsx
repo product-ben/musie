@@ -111,7 +111,7 @@ export interface SessionIntroProps {
   onCardsPresentChange?: (present: boolean) => void;
   /**
    * An instruments exercise's settings, made on this step (Ben, 2026-11-09):
-   * how to play, the vibration, the motion sensor. Held in `Session.tsx`;
+   * how to play, the motion sensor. Held in `Session.tsx`;
    * undefined for every other kind. `exercise.instrument` says whether there
    * is an instrument at all.
    */
@@ -413,7 +413,7 @@ export function SessionIntro({
             />
           )}
 
-      {/* ── AN INSTRUMENT: HOW TO PLAY, VIBRATION, MOTION — 2026-11-09 ─────
+      {/* ── AN INSTRUMENT: HOW TO PLAY, MOTION — 2026-11-09 ────────────────
           Below the exercise's own copy, which says how to be ready; these are
           the settings, made here and nowhere else. `InstrumentIntro` has the
           reasons. */}

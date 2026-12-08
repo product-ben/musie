@@ -13791,3 +13791,45 @@ which then asks once per answer: a chord in 45 % of answers, 0.45 per answer,
 on the last note in 40 % — the end where it fits, else the longest note.
 `START` is now:
 `#on=faster,followTempo,longer,growing,noTiny,fewer,wider,chordOne&timesYours=2.5&maxNotes=9&growRounds=4&chordChance=0.4&fig=frage,pendel&wann=schluss,lang,allein&akk=quinte,dreiklang`.
+
+## „Instrument spüren“ is no longer a choice: vibration always on (2026-12-08)
+
+Where: `src/components/InstrumentIntro.tsx`, `src/components/InstrumentStage.tsx`
+(`getVibration: () => true`), `src/routes/Session.tsx`,
+`src/components/SessionPlay.tsx`, `src/i18n/{en,de}.ts`,
+`e2e/instruments.spec.ts`, `experiments/duett/src/App.tsx`
+
+What I checked: Ben, „Im musie gibt es manchmal den Toggle ‚Instrument
+spüren‘. Dieser muss immer an sein, und sollte nicht mehr auswählbar sein.“
+The „manchmal“ is `canVibrate`: the switch showed on touch screens that can
+vibrate and nowhere else. Its start value was
+`exercise_instruments.vibration_default`, `true` for all three instruments
+in the migration and on hosted (read 2026-12-08). The choice was never
+written to `sessions`. On a mouse-and-keyboard device the switch was hidden
+but vibration was already on, so „always on“ is the old default without the
+way to turn it off.
+
+What I did:
+
+- **The whole setting is gone from Einsteigen**: subheading, sentence and
+  switch, and the three `session.intro.vibration.*` keys with them. A locked
+  switch showing „on“ was the alternative; it tells the person about a
+  choice they cannot make, so I took it out instead.
+- **The engine is told `true`** in `InstrumentStage`, and the `vibration`
+  prop is gone from `SessionPlay`, `InstrumentStage` and the duett
+  experiment (which passed `true` anyway). The engine's `getVibration`
+  option stays; a device that cannot vibrate still gets nothing.
+- The phone walk in `e2e/instruments.spec.ts` now asserts the switch is
+  absent. Not run: it needs `.env.local` aimed at the local stack, and in
+  the main checkout it is aimed at hosted.
+
+Why: Ben's words, and the simplest form of them.
+
+What I need from Ben: whether to clear out what is now left over. Three
+things still describe a switch that no longer exists:
+`exercise_instruments.vibration_default` (a column, so dropping it is a
+migration and `pnpm db:sync`), `InstrumentConfig.vibrationDefault`, and the
+`vibration_switch` feature in `STEP_FEATURES` (`lib/exerciseConfig.ts`,
+`lib/buildExerciseConfig.ts`, `docs/EXERCISE-MODEL.md`). The app reads none
+of them now. Removing the config parts would make configs downloaded
+earlier fail validation, so I left all three alone.

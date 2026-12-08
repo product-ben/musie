@@ -40,7 +40,6 @@ export function App() {
             definition={definition}
             durationSeconds={PLAY_SECONDS}
             mode="with_musie"
-            vibration
             motion={false}
             onClock={noop}
             onSession={noop}

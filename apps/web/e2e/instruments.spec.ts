@@ -173,15 +173,16 @@ test.describe('the instruments', () => {
 });
 
 /* ── ON A PHONE ──────────────────────────────────────────────────────────────
-   What a touch screen adds (Ben, 2026-11-09): on Einsteigen the switch to
-   feel the instrument, on by default; on Musizieren the how-to for fingers.
+   What a touch screen adds (Ben, 2026-11-09): on Musizieren the how-to for
+   fingers. The switch to feel the instrument is gone (Ben, 2026-12-08:
+   always on, no longer a choice), so Einsteigen must not offer it.
    The motion switch is not walked: an emulated phone sends no motion data and
    has no iOS prompt, so the section stays away — the real phone is its test. */
 test.describe('the instruments on a phone', () => {
   test.skip(({ locale: browserLocale }) => browserLocale !== 'de-DE', 'German only — see the header');
   test.use({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
 
-  test('Kalimba: the vibration switch on Einsteigen, the touch how-to on Musizieren', async ({ page }) => {
+  test('Kalimba: no vibration switch on Einsteigen, the touch how-to on Musizieren', async ({ page }) => {
     const userId = await signedIn(page);
     const { data: row, error } = await service().from('sessions')
       .insert({ user_id: userId, exercise_id: 'kalimba', goal_id: 'relax', status: 'started', step: 'intro' })
@@ -190,8 +191,7 @@ test.describe('the instruments on a phone', () => {
     await page.goto(`/session/${row.id}/intro`);
 
     await expect(page.getByRole('heading', { name: 'Lass uns Kalimba spielen' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: label(locale, 'session.intro.vibration.title') })).toBeVisible();
-    await expect(page.getByRole('switch', { name: label(locale, 'session.intro.vibration.label') })).toBeChecked();
+    await expect(page.getByText(/Instrument spüren/)).toHaveCount(0);
     await page.getByRole('button', { name: label(locale, 'common.continue'), exact: true }).click();
 
     await expect(page).toHaveURL(/\/play$/);

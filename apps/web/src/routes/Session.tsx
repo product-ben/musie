@@ -65,7 +65,6 @@ import type { ClockState } from '../instruments/engine/clock';
 import { useMotionPermission } from '../lib/useMotionPermission';
 import { readMotionWanted, writeMotionWanted } from '../lib/motionWanted';
 import { isTouchScreen } from '../lib/touchScreen';
-import { supportsVibration } from '../instruments/engine/haptics';
 import type { PlayMode } from '../lib/content';
 import { SessionReflect } from '../components/SessionReflect';
 import { FeelingsSheet } from '../components/FeelingsSheet';
@@ -524,24 +523,22 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
    *  where there was a choice, the exercise's own minimum everywhere else. */
   const gateSeconds = variableLength ? lengthSeconds : data.exercise.listenGateSeconds;
 
-  /* ── AN INSTRUMENT'S TWO SETTINGS — 2026-11-09 ──────────────────────────
+  /* ── AN INSTRUMENT'S SETTINGS — 2026-11-09 ──────────────────────────────
      Held HERE, not in the step: the step draws them, the focus sheet reads
      them on every note, and the row stores them on the way out. Seeded from
-     `exercise_instruments` — „mit Musie“ and
-     vibration on, the brief's defaults. Written to the row with the play
-     time, on the way out of Musizieren. */
+     `exercise_instruments` — „mit Musie“, the brief's default. Written to the
+     row with the play time, on the way out of Musizieren. Vibration is no
+     setting since 2026-12-08: always on (`InstrumentStage`). */
   const instrument = data.exercise.instrument;
   const [playMode, setPlayMode] = React.useState<PlayMode>(instrument?.defaultMode ?? 'with_musie');
-  const [vibrationOn, setVibrationOn] = React.useState<boolean>(instrument?.vibrationDefault ?? true);
   /* The motion switch, per instrument and remembered on this device: off the
      first time, on from then on once switched on (Ben, 2026-11-09). */
   const [motionWanted, setMotionWanted] = React.useState<boolean>(
     () => instrument !== null && readMotionWanted(instrument.id),
   );
-  /* Vibration and motion are offered on touch screens only (Ben). Neither
-     changes while the page is up. */
+  /* Motion is offered on touch screens only (Ben). It does not change while
+     the page is up. */
   const touch = React.useMemo(() => isTouchScreen(), []);
-  const canVibrate = React.useMemo(() => touch && supportsVibration(), [touch]);
   /* The 1:30, held here because the action row needs it: *Weiter zum
      Reflektieren* appears in the row once the timer is paused or done, the
      same moment it appears in the sheet. The stage hands every change back. */
@@ -1686,9 +1683,6 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
               instrumentSettings={instrument === null ? undefined : {
                 mode: playMode,
                 onModeChange: setPlayMode,
-                vibration: vibrationOn,
-                onVibrationChange: setVibrationOn,
-                canVibrate,
                 motion: motion.permission,
                 motionWanted,
                 onMotionWantedChange: changeMotionWanted,
@@ -1704,7 +1698,6 @@ function SessionRun({ data, id, urlStep, onRescan, onJump }: SessionRunProps) {
               exercise={exercise}
               instrument={instrument}
               mode={playMode}
-              vibration={vibrationOn}
               motion={motionWanted}
               clock={playClock}
               onClock={setPlayClock}
