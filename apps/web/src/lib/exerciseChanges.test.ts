@@ -126,7 +126,7 @@ function kalimba(): ExerciseConfig {
       {
         step: 'play', gateSeconds: 90,
         features: ['answer_mode', 'motion_permission', 'play_timer'],
-        instrument: { id: 'kalimba', defaultMode: 'with_musie', vibrationDefault: true },
+        instrument: { id: 'kalimba', defaultMode: 'with_musie' },
         copy: { de: play('de'), en: play('en') },
       },
     ],
@@ -143,12 +143,12 @@ describe('the instruments\' words are text', () => {
     }
   });
 
-  /* Which instrument, and what its two switches start at, is what the
+  /* Which instrument, and what *Zusammenspiel* starts at, is what the
      exercise IS. Turning the kalimba into a marimba is not a rewording. */
   it('keeps the instrument itself structural', () => {
     for (const path of [
       'run[1].instrument', 'run[1].instrument.id',
-      'run[1].instrument.defaultMode', 'run[1].instrument.vibrationDefault',
+      'run[1].instrument.defaultMode',
     ]) {
       expect(classifyPath(path)).toBe('structural');
     }

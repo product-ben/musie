@@ -63,9 +63,10 @@ export const STEP_FEATURES: Record<StepId, readonly string[]> = {
     'question_helper_ladder', 'track_reveal', 'immersive_view',
   ],
   /* The instruments (2026-11-09). Every one is something the play step draws:
-     the answer switch, the vibration switch where the device has one, the
-     demo note on opening, the timer, the sheet. */
-  play: ['answer_mode', 'vibration_switch', 'motion_permission', 'demo_note', 'play_timer', 'immersive_view'],
+     the answer switch, the motion switch where the instrument uses one, the
+     demo note on opening, the timer, the sheet. `vibration_switch` left on
+     2026-12-08: vibration is always on, so there is no switch to name. */
+  play: ['answer_mode', 'motion_permission', 'demo_note', 'play_timer', 'immersive_view'],
   reflect: [
     'mode_text', 'mode_voice', 'mode_photo',
     'sheet_feelings', 'sheet_thoughts', 'sheet_understand',
@@ -195,7 +196,7 @@ export interface CutExpectation {
 const PLAY_MODES: readonly PlayMode[] = ['solo', 'with_musie'];
 
 /**
- * `play` only. Which instrument, and what its two settings start at —
+ * `play` only. Which instrument, and what *Zusammenspiel* starts at —
  * `exercise_instruments`, one row per exercise.
  *
  * STATED, NOT EDITABLE, like `gateSeconds` and `cuts`: changing the instrument
@@ -208,8 +209,6 @@ export interface InstrumentConfig {
   id: string;
   /** What *Zusammenspiel* starts at. */
   defaultMode: PlayMode;
-  /** What the vibration switch starts at, where the device has one. */
-  vibrationDefault: boolean;
 }
 
 export interface RunStep {

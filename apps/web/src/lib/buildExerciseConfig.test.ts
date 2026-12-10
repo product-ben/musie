@@ -35,7 +35,7 @@ function instrumentExercise(
   sort: number,
   locale: Locale,
   text: Pick<Exercise, 'name' | 'description' | 'needs' | 'imageAlt' | 'introMd'>,
-  instrument: Omit<NonNullable<Exercise['instrument']>, 'id' | 'defaultMode' | 'vibrationDefault'>,
+  instrument: Omit<NonNullable<Exercise['instrument']>, 'id' | 'defaultMode'>,
 ): Exercise {
   return {
     id,
@@ -56,7 +56,7 @@ function instrumentExercise(
     reflectPlaceholder: PLACEHOLDER[locale],
     goalIds: ['relax'],
     goalSort: { relax: 6 },
-    instrument: { id, defaultMode: 'with_musie', vibrationDefault: true, ...instrument },
+    instrument: { id, defaultMode: 'with_musie', ...instrument },
   };
 }
 
@@ -156,7 +156,7 @@ describe('an instruments exercise as a config', () => {
 
   it('states the instrument on the play step, and the timer with it', () => {
     const play = build(harp()).run[1];
-    expect(play?.instrument).toEqual({ id: 'harp', defaultMode: 'with_musie', vibrationDefault: true });
+    expect(play?.instrument).toEqual({ id: 'harp', defaultMode: 'with_musie' });
     expect(play?.gateSeconds).toBe(90);
   });
 
@@ -227,7 +227,6 @@ describe('the round trip, database → config → Exercise', () => {
     expect(configToExercise(config, 'de', 'analogue').instrument).toEqual({
       id: 'kalimba',
       defaultMode: 'with_musie',
-      vibrationDefault: true,
       motionMd: 'Bewegung.',
       motionLabel: 'Erlauben',
       playMd: '## Spiel\n\nLos.',

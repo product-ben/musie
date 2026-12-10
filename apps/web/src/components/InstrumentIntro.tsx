@@ -8,9 +8,7 @@
  *
  *   1. HOW TO PLAY: Duett mit Musie (the default) or Alleine, each explained
  *      under the control while it is chosen.
- *   2. FEELING THE INSTRUMENT, touch screens only, and only where the device
- *      can vibrate: the vibration switch, on by default.
- *   3. THE MOTION SENSOR, touch screens only, for the instruments that use it
+ *   2. THE MOTION SENSOR, touch screens only, for the instruments that use it
  *      (the kalimba's swing, the marimba's strength) and where the device has
  *      one: a switch, OFF the first time and remembered once on. Switching it
  *      on is what asks the system — inside the press, as iOS requires — and a
@@ -19,6 +17,10 @@
  *
  * No volume check and no browser hint: a browser cannot read the system
  * volume, and Ben took the browser recommendation out.
+ *
+ * No vibration switch any more (Ben, 2026-12-08: „muss immer an sein, und
+ * sollte nicht mehr auswählbar sein“). Feeling the instrument is always on
+ * wherever the device can vibrate; `InstrumentStage` says so to the engine.
  *
  * Presentational: the settings and the permission come in as props;
  * `Session.tsx` holds them, `engine/motion.ts` owns the sensor.
@@ -36,10 +38,6 @@ export interface InstrumentIntroProps {
   instrument: ExerciseInstrument;
   mode: PlayMode;
   onModeChange: (mode: PlayMode) => void;
-  vibration: boolean;
-  onVibrationChange: (on: boolean) => void;
-  /** The vibration switch is offered: a touch screen that can vibrate. */
-  canVibrate: boolean;
   /** Undefined where the instrument uses no sensor (the harp) or on a mouse-and-keyboard device. */
   motion?: MotionPermission;
   /** The person's motion switch. */
@@ -49,8 +47,7 @@ export interface InstrumentIntroProps {
 }
 
 export function InstrumentIntro({
-  instrument, mode, onModeChange, vibration, onVibrationChange, canVibrate,
-  motion, motionWanted, onMotionWantedChange,
+  instrument, mode, onModeChange, motion, motionWanted, onMotionWantedChange,
 }: InstrumentIntroProps) {
   const t = useT();
   const offersMotion = instrument.motionMd !== null && instrument.motionLabel !== null
@@ -68,22 +65,6 @@ export function InstrumentIntro({
           { value: 'solo', label: instrument.modeSoloLabel, glyph: User, description: instrument.modeSoloMd },
         ]}
       />
-
-      {canVibrate && (
-        <div className="musie-intro__setting">
-          {/* The subheading and its sentence typeset as the step's own copy
-              is, so the three settings read as one list. */}
-          <div className="musie-md">
-            <h3>{t('session.intro.vibration.title')}</h3>
-            <p>{t('session.intro.vibration.body')}</p>
-          </div>
-          <Switch
-            label={t('session.intro.vibration.label')}
-            checked={vibration}
-            onCheckedChange={(next) => onVibrationChange(next)}
-          />
-        </div>
-      )}
 
       {offersMotion && (
         <div className="musie-intro__setting">

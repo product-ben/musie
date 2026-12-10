@@ -504,19 +504,16 @@ export type Database = {
           default_mode: string
           exercise_id: string
           instrument_id: string
-          vibration_default: boolean
         }
         Insert: {
           default_mode?: string
           exercise_id: string
           instrument_id: string
-          vibration_default?: boolean
         }
         Update: {
           default_mode?: string
           exercise_id?: string
           instrument_id?: string
-          vibration_default?: boolean
         }
         Relationships: [
           {

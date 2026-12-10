@@ -393,10 +393,10 @@ function instruments(motion = true): ExerciseConfig {
       {
         step: 'play', gateSeconds: 90,
         features: [
-          'answer_mode', 'vibration_switch', ...(motion ? ['motion_permission'] : []),
+          'answer_mode', ...(motion ? ['motion_permission'] : []),
           'demo_note', 'play_timer', 'immersive_view',
         ],
-        instrument: { id: motion ? 'kalimba' : 'harp', defaultMode: 'with_musie', vibrationDefault: true },
+        instrument: { id: motion ? 'kalimba' : 'harp', defaultMode: 'with_musie' },
         copy: { de: { ...playCopy }, en: { ...playCopy } },
       },
       {

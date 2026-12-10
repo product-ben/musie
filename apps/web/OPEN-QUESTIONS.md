@@ -13791,3 +13791,68 @@ which then asks once per answer: a chord in 45 % of answers, 0.45 per answer,
 on the last note in 40 % — the end where it fits, else the longest note.
 `START` is now:
 `#on=faster,followTempo,longer,growing,noTiny,fewer,wider,chordOne&timesYours=2.5&maxNotes=9&growRounds=4&chordChance=0.4&fig=frage,pendel&wann=schluss,lang,allein&akk=quinte,dreiklang`.
+
+## „Instrument spüren“ is no longer a choice: vibration always on (2026-12-08)
+
+Where: `src/components/InstrumentIntro.tsx`, `src/components/InstrumentStage.tsx`
+(`getVibration: () => true`), `src/routes/Session.tsx`,
+`src/components/SessionPlay.tsx`, `src/i18n/{en,de}.ts`,
+`e2e/instruments.spec.ts`, `experiments/duett/src/App.tsx`; the leftovers in
+`src/lib/{content,exerciseConfig,buildExerciseConfig,configToExercise}.ts`,
+`supabase/content/exercises/exercise.schema.json`, `docs/EXERCISE-MODEL.md`
+
+What I checked: Ben, „Im musie gibt es manchmal den Toggle ‚Instrument
+spüren‘. Dieser muss immer an sein, und sollte nicht mehr auswählbar sein.“
+The „manchmal“ is `canVibrate`: the switch showed on touch screens that can
+vibrate and nowhere else. Its start value was
+`exercise_instruments.vibration_default`, `true` for all three instruments
+in the migration and on hosted (read 2026-12-08). The choice was never
+written to `sessions`. On a mouse-and-keyboard device the switch was hidden
+but vibration was already on, so „always on“ is the old default without the
+way to turn it off.
+
+What I did:
+
+- **The whole setting is gone from Einsteigen**: subheading, sentence and
+  switch, and the three `session.intro.vibration.*` keys with them. A locked
+  switch showing „on“ was the alternative; it tells the person about a
+  choice they cannot make, so I took it out instead.
+- **The engine is told `true`** in `InstrumentStage`, and the `vibration`
+  prop is gone from `SessionPlay`, `InstrumentStage` and the duett
+  experiment (which passed `true` anyway). The engine's `getVibration`
+  option stays; a device that cannot vibrate still gets nothing.
+- The phone walk in `e2e/instruments.spec.ts` now asserts the switch is
+  absent. Not run: it needs `.env.local` aimed at the local stack, and in
+  the main checkout it is aimed at hosted.
+
+Then the leftovers, cleared on Ben's word („bitte aufräumen“, same day).
+Three things described a switch that no longer exists, and nothing read
+them any more:
+
+- **`vibrationDefault` and the `vibration_switch` feature are gone** from
+  the exercise config: `STEP_FEATURES`, `InstrumentConfig`, the builder,
+  `configToExercise`, `exercise.schema.json`, `docs/EXERCISE-MODEL.md`,
+  the tests, and the reflexion experiment's content snapshot. **A config
+  downloaded before today fails validation now** (an unknown feature, an
+  unknown key on `instrument`). That cost was stated before Ben asked for
+  the cleanup.
+- **The column is dropped**:
+  `supabase/migrations/20261210104815_drop_vibration_default.sql`, in the
+  same pull request. `content.ts` no longer selects it, the db test no longer
+  asserts it, and `database.types.ts` is edited by hand to match, because
+  `pnpm gen:types` reads the shared stack (rule 9). The migration was run
+  on the shared stack inside a transaction and rolled back: inside it the
+  table had three columns left, and afterwards the stack was as before.
+
+**The window Ben accepted.** `db-push.yml` pushes a merged migration to
+hosted about 30 seconds after the merge, most likely before Cloudflare
+serves the new bundle. Until it does, the old bundle still embeds
+`vibration_default`, and PostgREST answers a missing column with an error.
+So exercises do not load in that window, and a tab left open from before
+fails on starting an exercise until it is reloaded. The alternative was two
+pull requests, as `exercise_tracks` and `exercises.needs_cards` went (reads
+gone 2026-11-20, dropped 2026-11-23). Ben, 2026-12-10: one („B passt“).
+
+Why: Ben's words, and the simplest form of them.
+
+What I need from Ben: nothing, just recording it.

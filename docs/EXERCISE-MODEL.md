@@ -344,9 +344,9 @@ them at the end of the builder's list.
   "copy": { "de": { "headline": "Loslegen", "bodyMd": "…",
                     "volumeMd": "…", "browserMd": "…", "motionMd": "…" } } },
 { "step": "play", "gateSeconds": 90,
-  "features": ["answer_mode", "vibration_switch", "motion_permission",
+  "features": ["answer_mode", "motion_permission",
                "demo_note", "play_timer", "immersive_view"],
-  "instrument": { "id": "kalimba", "defaultMode": "with_musie", "vibrationDefault": true },
+  "instrument": { "id": "kalimba", "defaultMode": "with_musie" },
   "copy": { "de": { "headline": "Tippe die Zungen der Kalimba an", "bodyMd": "…",
                     "playCta": "Zur Kalimba",
                     "modeSoloLabel": "Ich spiele allein", "modeSoloMd": "…",
@@ -369,9 +369,10 @@ only (an instruments exercise has no modes to override):
 | `modeSoloLabel`, `modeSoloMd` | play | `mode_solo_label`, `mode_solo_md` |
 | `modeMusieLabel`, `modeMusieMd` | play | `mode_musie_label`, `mode_musie_md` |
 
-**`instrument` is not.** Which instrument, and what *Zusammenspiel* and the
-vibration switch start at, is what the exercise *is* — stated in the file,
-shown, structural if it moves. The sound is not in a config at all: it is
+**`instrument` is not.** Which instrument, and what *Zusammenspiel* starts
+at, is what the exercise *is* — stated in the file, shown, structural if it
+moves. (There was a `vibrationDefault` beside it, and a `vibration_switch`
+feature, until 2026-12-08: vibration is always on now, Ben.) The sound is not in a config at all: it is
 locked to its experiment.
 
 **`playCta` is not `continueLabel`.** On the play step `continueLabel`

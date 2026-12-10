@@ -22,7 +22,7 @@
  *              settings: they are made on the step, before (Ben, 2026-11-09).
  *
  * ── THE SETTINGS AND THE CLOCK ARE HELD ABOVE ─────────────────────────────
- * `Session.tsx` owns the mode, the vibration switch and the clock, and passes
+ * `Session.tsx` owns the mode, the motion switch and the clock, and passes
  * them in: the action row needs the clock to know whether *Weiter* is there
  * yet, and the row on the way out stores the mode. The session reads the mode
  * on every note.
@@ -68,7 +68,6 @@ export interface SessionPlayProps {
   exercise: Exercise;
   instrument: ExerciseInstrument;
   mode: PlayMode;
-  vibration: boolean;
   /** The motion switch from Einsteigen. */
   motion: boolean;
   clock: ClockState;
@@ -84,7 +83,7 @@ export interface SessionPlayProps {
 }
 
 export function SessionPlay({
-  exercise, instrument, mode, vibration, motion, clock, onClock, timerSeconds, onAdvance,
+  exercise, instrument, mode, motion, clock, onClock, timerSeconds, onAdvance,
 }: SessionPlayProps) {
   const t = useT();
   const location = useLocation();
@@ -179,7 +178,6 @@ export function SessionPlay({
               definition={definition}
               durationSeconds={timerSeconds}
               mode={mode}
-              vibration={vibration}
               motion={motion}
               clock={clock}
               onClock={onClock}

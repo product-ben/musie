@@ -66,7 +66,6 @@ export interface InstrumentStageProps {
   durationSeconds: number;
   /** Read on every note, so the settings dialogue takes effect at once. */
   mode: PlayMode;
-  vibration: boolean;
   /** The motion switch from Einsteigen; off, the sensor is not used. */
   motion: boolean;
   /** The clock as the last opening left it, or undefined for a fresh one. */
@@ -117,7 +116,7 @@ function pointerOf(e: React.PointerEvent<HTMLCanvasElement>, box: DOMRect, turne
 }
 
 export function InstrumentStage({
-  definition, durationSeconds, mode, vibration, motion, clock, onClock, onSession, onDemo, onPlayed,
+  definition, durationSeconds, mode, motion, clock, onClock, onSession, onDemo, onPlayed,
   onTurn, onError, label, insetTop, insetBottom,
 }: InstrumentStageProps) {
   const scopeRef = React.useRef<HTMLDivElement>(null);
@@ -128,10 +127,8 @@ export function InstrumentStage({
   /* The settings are read through refs: the session asks on every note, and
      re-creating it on every switch would cut the sound. */
   const modeRef = React.useRef(mode);
-  const vibrationRef = React.useRef(vibration);
   const motionRef = React.useRef(motion);
   modeRef.current = mode;
-  vibrationRef.current = vibration;
   motionRef.current = motion;
 
   const callbacks = React.useRef({ onClock, onSession, onDemo, onPlayed, onTurn, onError });
@@ -157,7 +154,9 @@ export function InstrumentStage({
         canvas,
         durationSeconds,
         getMode: () => modeRef.current,
-        getVibration: () => vibrationRef.current,
+        /* Always on (Ben, 2026-12-08): no switch any more. Where the
+           device cannot vibrate, the vibrator does nothing. */
+        getVibration: () => true,
         getMotion: () => motionRef.current,
         clock: initialClock.current,
         onClock: (state) => callbacks.current.onClock(state),
