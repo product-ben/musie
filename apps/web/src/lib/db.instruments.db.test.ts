@@ -74,16 +74,16 @@ describe('instruments · the three exercises', () => {
       .toEqual(['harp:relax', 'kalimba:relax', 'marimba:relax']);
   });
 
-  it('start in „mit Musie“ with vibration on, each on its own instrument', async () => {
+  it('start in „mit Musie“, each on its own instrument', async () => {
     const { data, error } = await alice
       .from('exercise_instruments')
-      .select('exercise_id, instrument_id, default_mode, vibration_default')
+      .select('exercise_id, instrument_id, default_mode')
       .order('exercise_id');
     expect(error).toBeNull();
     expect(data).toEqual([
-      { exercise_id: 'harp', instrument_id: 'harp', default_mode: 'with_musie', vibration_default: true },
-      { exercise_id: 'kalimba', instrument_id: 'kalimba', default_mode: 'with_musie', vibration_default: true },
-      { exercise_id: 'marimba', instrument_id: 'marimba', default_mode: 'with_musie', vibration_default: true },
+      { exercise_id: 'harp', instrument_id: 'harp', default_mode: 'with_musie' },
+      { exercise_id: 'kalimba', instrument_id: 'kalimba', default_mode: 'with_musie' },
+      { exercise_id: 'marimba', instrument_id: 'marimba', default_mode: 'with_musie' },
     ]);
   });
 

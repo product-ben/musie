@@ -92,7 +92,6 @@ function instrumentFor(
   return {
     id: play.instrument.id,
     defaultMode: play.instrument.defaultMode,
-    vibrationDefault: play.instrument.vibrationDefault,
     /* NULL MEANS NO SWITCH, and that is the FEATURE's to say: the words
        without `motion_permission` would be a switch the config did not
        promise, and `content.ts` reads '' as null for the same reason. */

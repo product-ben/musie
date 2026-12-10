@@ -272,7 +272,7 @@ export function buildExerciseConfig(source: ExerciseSource): ExerciseConfig {
        `motion_md` — are null for the harp. The words sit on the intro, where
        the permission is asked; the feature sits here because the registry
        puts it here. */
-    const playFeatures = ['answer_mode', 'vibration_switch'];
+    const playFeatures = ['answer_mode'];
     if (instrument !== null && instrument.motionMd !== null) playFeatures.push('motion_permission');
     playFeatures.push('demo_note', 'play_timer', 'immersive_view');
 
@@ -287,7 +287,6 @@ export function buildExerciseConfig(source: ExerciseSource): ExerciseConfig {
         instrument: {
           id: instrument.id,
           defaultMode: instrument.defaultMode,
-          vibrationDefault: instrument.vibrationDefault,
         },
       }),
       copy: perLocale((locale) => copyFor(source.byLocale[locale], 'play')),

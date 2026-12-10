@@ -224,8 +224,6 @@ export interface ExerciseInstrument {
   id: string;
   /** What Zusammenspiel starts at. `with_musie` for all three (the brief). */
   defaultMode: PlayMode;
-  /** What the vibration switch starts at, where there is one. */
-  vibrationDefault: boolean;
   /* The copy. `string` where every instrument has it; `motionMd` and
      `motionLabel` are null for the harp, which uses no sensor, and that null
      is the screen's answer to "is there a switch for it". */
@@ -392,7 +390,7 @@ export async function getGoals(locale: Locale): Promise<Goal[]> {
    the TYPE level to infer the row shape, and TypeScript does not fold `'a' +
    'b'` into a literal type — so splitting this across a `+` degrades the
    result to GenericStringError and every field access becomes an error. */
-const EXERCISE_SELECT = 'id, kind, timeframe_min, timeframe_max, cards_dealt, needs_sound, asks_posture, image_url, implemented, sort, listen_gate_seconds, exercise_i18n(locale, name, description, needs, intro_md, scan_md, listen_md, reflect_md, reflect_placeholder, image_alt, motion_md, motion_label, play_md, play_touch_md, play_pointer_md, focus_headline, play_cta, mode_solo_label, mode_solo_md, mode_musie_label, mode_musie_md), exercise_goals(goal_id, sort), exercise_instruments(instrument_id, default_mode, vibration_default)';
+const EXERCISE_SELECT = 'id, kind, timeframe_min, timeframe_max, cards_dealt, needs_sound, asks_posture, image_url, implemented, sort, listen_gate_seconds, exercise_i18n(locale, name, description, needs, intro_md, scan_md, listen_md, reflect_md, reflect_placeholder, image_alt, motion_md, motion_label, play_md, play_touch_md, play_pointer_md, focus_headline, play_cta, mode_solo_label, mode_solo_md, mode_musie_label, mode_musie_md), exercise_goals(goal_id, sort), exercise_instruments(instrument_id, default_mode)';
 
 interface ExerciseRow {
   id: string;
@@ -455,7 +453,6 @@ interface ExerciseRow {
 interface InstrumentRow {
   instrument_id: string;
   default_mode: string;
-  vibration_default: boolean;
 }
 
 /**
@@ -480,7 +477,6 @@ function toInstrument(
   return {
     id: row.instrument_id,
     defaultMode: isPlayMode(row.default_mode) ? row.default_mode : 'with_musie',
-    vibrationDefault: row.vibration_default,
     motionMd: text.motion_md === '' ? null : text.motion_md,
     motionLabel: text.motion_label === '' ? null : text.motion_label,
     playMd: text.play_md ?? '',

@@ -13797,7 +13797,9 @@ on the last note in 40 % — the end where it fits, else the longest note.
 Where: `src/components/InstrumentIntro.tsx`, `src/components/InstrumentStage.tsx`
 (`getVibration: () => true`), `src/routes/Session.tsx`,
 `src/components/SessionPlay.tsx`, `src/i18n/{en,de}.ts`,
-`e2e/instruments.spec.ts`, `experiments/duett/src/App.tsx`
+`e2e/instruments.spec.ts`, `experiments/duett/src/App.tsx`; the leftovers in
+`src/lib/{content,exerciseConfig,buildExerciseConfig,configToExercise}.ts`,
+`supabase/content/exercises/exercise.schema.json`, `docs/EXERCISE-MODEL.md`
 
 What I checked: Ben, „Im musie gibt es manchmal den Toggle ‚Instrument
 spüren‘. Dieser muss immer an sein, und sollte nicht mehr auswählbar sein.“
@@ -13823,13 +13825,34 @@ What I did:
   absent. Not run: it needs `.env.local` aimed at the local stack, and in
   the main checkout it is aimed at hosted.
 
+Then the leftovers, cleared on Ben's word („bitte aufräumen“, same day).
+Three things described a switch that no longer exists, and nothing read
+them any more:
+
+- **`vibrationDefault` and the `vibration_switch` feature are gone** from
+  the exercise config: `STEP_FEATURES`, `InstrumentConfig`, the builder,
+  `configToExercise`, `exercise.schema.json`, `docs/EXERCISE-MODEL.md`,
+  the tests, and the reflexion experiment's content snapshot. **A config
+  downloaded before today fails validation now** (an unknown feature, an
+  unknown key on `instrument`). That cost was stated before Ben asked for
+  the cleanup.
+- **The column is dropped**:
+  `supabase/migrations/20261210104815_drop_vibration_default.sql`, in the
+  same pull request. `content.ts` no longer selects it, the db test no longer
+  asserts it, and `database.types.ts` is edited by hand to match, because
+  `pnpm gen:types` reads the shared stack (rule 9). The migration was run
+  on the shared stack inside a transaction and rolled back: inside it the
+  table had three columns left, and afterwards the stack was as before.
+
+**The window Ben accepted.** `db-push.yml` pushes a merged migration to
+hosted about 30 seconds after the merge, most likely before Cloudflare
+serves the new bundle. Until it does, the old bundle still embeds
+`vibration_default`, and PostgREST answers a missing column with an error.
+So exercises do not load in that window, and a tab left open from before
+fails on starting an exercise until it is reloaded. The alternative was two
+pull requests, as `exercise_tracks` and `exercises.needs_cards` went (reads
+gone 2026-11-20, dropped 2026-11-23). Ben, 2026-12-10: one („B passt“).
+
 Why: Ben's words, and the simplest form of them.
 
-What I need from Ben: whether to clear out what is now left over. Three
-things still describe a switch that no longer exists:
-`exercise_instruments.vibration_default` (a column, so dropping it is a
-migration and `pnpm db:sync`), `InstrumentConfig.vibrationDefault`, and the
-`vibration_switch` feature in `STEP_FEATURES` (`lib/exerciseConfig.ts`,
-`lib/buildExerciseConfig.ts`, `docs/EXERCISE-MODEL.md`). The app reads none
-of them now. Removing the config parts would make configs downloaded
-earlier fail validation, so I left all three alone.
+What I need from Ben: nothing, just recording it.

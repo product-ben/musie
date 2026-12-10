@@ -647,12 +647,11 @@
       }
     },
     "instrument": {
-      "description": "play only. exercise_instruments: which instrument, and what its two settings start at. Stated, not editable \u2014 changing it changes what the exercise is. The sound is not here: it is locked to its experiment (instrument_sounds, written only by a migration).",
+      "description": "play only. exercise_instruments: which instrument, and what Zusammenspiel starts at. Stated, not editable \u2014 changing it changes what the exercise is. The sound is not here: it is locked to its experiment (instrument_sounds, written only by a migration).",
       "type": "object",
       "required": [
         "id",
-        "defaultMode",
-        "vibrationDefault"
+        "defaultMode"
       ],
       "additionalProperties": false,
       "properties": {
@@ -667,10 +666,6 @@
             "with_musie"
           ],
           "description": "What Zusammenspiel starts at."
-        },
-        "vibrationDefault": {
-          "type": "boolean",
-          "description": "What the vibration switch starts at, where the device has one."
         }
       }
     },

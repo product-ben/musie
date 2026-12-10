@@ -32,7 +32,6 @@
         "instrument": {
           "id": "harp",
           "defaultMode": "with_musie",
-          "vibrationDefault": true,
           "motionMd": null,
           "motionLabel": null,
           "playMd": "## Spiel auf der Harfe, wenn du bereit bist",
@@ -131,7 +130,6 @@
         "instrument": {
           "id": "harp",
           "defaultMode": "with_musie",
-          "vibrationDefault": true,
           "motionMd": null,
           "motionLabel": null,
           "playMd": "## Play the harp when you're ready",
